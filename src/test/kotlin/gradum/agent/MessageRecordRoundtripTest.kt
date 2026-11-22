@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/**
- * Round-trip guarantees of the record storage format: save -> load must
- * preserve exactly what the DSL let in, encrypt user/assistant rows, and
- * compact tool results into stubs.
- */
 class MessageRecordRoundtripTest {
 
   @TempDir

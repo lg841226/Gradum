@@ -69,7 +69,7 @@ function selectRow(list, value) {
   }
 }
 
-export function createModelPicker({onOtherOpen} = {}) {
+export function createModelPicker({onOtherOpen, onOpen} = {}) {
   let value = "";
   let currentLabel = copy.chat.runtimeDefault;
   let hasModels = true;
@@ -91,7 +91,13 @@ export function createModelPicker({onOtherOpen} = {}) {
   list.className = "model-menu-list";
   menu.append(list);
 
-  const control = mountMenu({chip, menu, onOpen: onOtherOpen});
+  const control = mountMenu({
+    chip, menu,
+    onOpen: () => {
+      onOtherOpen?.();
+      onOpen?.();
+    },
+  });
 
   const choose = (next, nextLabel) => {
     value = next;
@@ -156,7 +162,7 @@ export function createModelPicker({onOtherOpen} = {}) {
   };
 }
 
-export function createPermissionPicker({onOtherOpen} = {}) {
+export function createPermissionPicker({onOtherOpen, onOpen} = {}) {
   let modes = fallbackModes();
   let value = readStorage(STORAGE_KEYS.permission, "read_only");
   if (!modes.some((mode) => mode.value === value)) {
@@ -183,7 +189,13 @@ export function createPermissionPicker({onOtherOpen} = {}) {
   list.className = "model-menu-list";
   menu.append(list);
 
-  const control = mountMenu({chip, menu, onOpen: onOtherOpen});
+  const control = mountMenu({
+    chip, menu,
+    onOpen: () => {
+      onOtherOpen?.();
+      onOpen?.();
+    },
+  });
 
   const choose = (next) => {
     value = next;

@@ -7,6 +7,8 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.*
@@ -85,7 +87,7 @@ class DebugPlaybackEndToEndTest {
   @Test
   fun `session start carries the server-allocated ids when the request omits them`(): Unit = testApplication {
     application { module(ServerConfiguration()) }
-    val project = Files.createTempDirectory("gradum_playback_ids_")
+    val project = withContext(Dispatchers.IO) { Files.createTempDirectory("gradum_playback_ids_") }
     val body = postScenario(client, project, scenarioXml = """<tls nam="ids"><tt>hello</tt></tls>""")
 
     val start: String = body.lines().first { it.contains(other = "\"type\":\"session_start\"") }
@@ -191,7 +193,9 @@ class DebugPlaybackEndToEndTest {
     blocker.start()
     val parkedDeadline: Long = System.currentTimeMillis() + 2000
     while (!parked.isPending(sessionId, "req-1") && System.currentTimeMillis() < parkedDeadline) {
-      Thread.sleep(5)
+      withContext(Dispatchers.IO) {
+        Thread.sleep(5)
+      }
     }
 
     SessionStateStore.write(project, sessionId, "model-x", emptyList())
@@ -207,7 +211,7 @@ class DebugPlaybackEndToEndTest {
     assertContains(body, "\"subAgents\":[]")
 
     parked.completeCancelled(sessionId, "req-1")
-    blocker.join(2000)
+    withContext(Dispatchers.IO) { blocker.join(2000) }
   }
 
   @Test
@@ -429,7 +433,7 @@ class DebugPlaybackEndToEndTest {
   @Test
   fun `recording file is written under gradum recordings dir`(): Unit = testApplication {
     application { module(ServerConfiguration()) }
-    val project = Files.createTempDirectory("gradum_playback_rec_")
+    val project = withContext(Dispatchers.IO) { Files.createTempDirectory("gradum_playback_rec_") }
     val recordingsDir = project.resolve(".gradum").resolve("recordings")
 
     postScenario(
@@ -437,7 +441,9 @@ class DebugPlaybackEndToEndTest {
       scenarioXml = """<tls nam="recording_probe"><t nam="read_file" pth="x.txt" exp="error"/></tls>"""
     )
 
-    val files = Files.list(recordingsDir).use { stream -> stream.toList() }
+    val files = withContext(Dispatchers.IO) {
+      Files.list(recordingsDir).use { stream -> stream.toList() }
+    }
 
     assertTrue(
       Files.isDirectory(recordingsDir),
@@ -456,7 +462,7 @@ class DebugPlaybackEndToEndTest {
   @Test
   fun `context is written under gradum sessions dir when sessionId is sent`(): Unit = testApplication {
     application { module(ServerConfiguration()) }
-    val project = Files.createTempDirectory("gradum_playback_session_")
+    val project = withContext(Dispatchers.IO) { Files.createTempDirectory("gradum_playback_session_") }
     val sessionDir = project.resolve(".gradum").resolve("sessions").resolve("20260812-131500-a1b2c3")
 
     postScenario(
@@ -478,7 +484,7 @@ class DebugPlaybackEndToEndTest {
   @Test
   fun `allocates a session when sessionId is absent`(): Unit = testApplication {
     application { module(ServerConfiguration()) }
-    val project = Files.createTempDirectory("gradum_playback_alloc_")
+    val project = withContext(Dispatchers.IO) { Files.createTempDirectory("gradum_playback_alloc_") }
     postScenario(client, project, scenarioXml = """<tls nam="ctx_legacy"><t nam="read_file" pth="x.txt" exp="error"/></tls>""")
 
     assertTrue(

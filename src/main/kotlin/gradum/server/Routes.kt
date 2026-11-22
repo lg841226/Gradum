@@ -293,11 +293,16 @@ fun Application.registerAllRoutes(
   suspend fun respondAsSubscriber(call: ApplicationCall, run: ActiveRun, since: Long) {
     val subscriber: Channel<String> = Channel(capacity = EVENTS_CHANNEL_CAPACITY)
     val replayed: List<String> = run.subscribe(since, subscriber)
-    try {
-      call.respond(object : OutgoingContent.WriteChannelContent() {
-        override val contentType: ContentType = ContentType.parse("application/x-ndjson")
+    call.respond(object : OutgoingContent.WriteChannelContent() {
+      override val contentType: ContentType = ContentType.parse("application/x-ndjson")
 
-        override suspend fun writeTo(channel: ByteWriteChannel) {
+      override suspend fun writeTo(channel: ByteWriteChannel) {
+        // Detach only when the stream truly ends: some engines (the Ktor 3.6
+        // test host in particular) return from respond() before writeTo has
+        // run, so unsubscribing from an outer finally would drop the
+        // subscriber before a single event is published and the response
+        // would never terminate.
+        try {
           for (frame in replayed) {
             channel.writeStringUtf8(frame)
             channel.flush()
@@ -306,11 +311,11 @@ fun Application.registerAllRoutes(
             channel.writeStringUtf8(frame)
             channel.flush()
           }
+        } finally {
+          run.unsubscribe(subscriber)
         }
-      })
-    } finally {
-      run.unsubscribe(subscriber)
-    }
+      }
+    })
   }
 
   val backgroundTaskWorkers: ExecutorService =

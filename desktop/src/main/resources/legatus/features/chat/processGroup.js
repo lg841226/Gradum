@@ -1,14 +1,6 @@
-// The working-process group and its tool capsules. The group is a DOM concern:
-// it owns its fold state and reports a user toggle back to the chat model, so
-// the model can decide whether a settle may collapse it.
-
 import {createIcon} from "../../ui/components/icon.js";
 import {copy} from "../../ui/copy.js";
 
-// Icons mirror the plugin's per-alias mapping exactly: the same platform glyphs
-// now live in ui/icons.js, extracted from the IntelliJ Platform build. Anything
-// unregistered falls back to AllIconsKeys.General.Groups, which is what the
-// plugin's DefaultRenderer actually draws.
 const TOOL_ICONS = {
   ran: "cmd",
   written: "edit",
@@ -75,7 +67,7 @@ export function toolSummary(data) {
   switch (alias) {
     case "ran": {
       const reason = firstText(args.reason);
-      return [reason, args.background === true ? "后台运行" : ""].filter(Boolean).join(" ");
+      return [reason, args.background === true ? "Background" : ""].filter(Boolean).join(" ");
     }
 
     case "written": {
@@ -108,27 +100,27 @@ export function toolSummary(data) {
       const start = asCount(result.startLine) ?? rangeStart;
       const end = asCount(result.endLine) ?? rangeEnd;
       const lineText = start !== null && end !== null
-        ? `第 ${start} ~ ${end} 行`
+        ? `L${start} ~ L${end}`
         : start !== null ? `L${start}` : "";
       return [path.split("/").pop() || path, lineText].filter(Boolean).join(" ");
     }
 
     case "explored": {
       const depth = asCount(result.depth);
-      return depth === null ? "" : `深度 ${depth}`;
+      return depth === null ? "" : `Depth ${depth}`;
     }
 
     case "grep":
     case "glob": {
       const pattern = firstText(args.pattern);
       const total = asCount(alias === "grep" ? result.total_matches : result.total_files);
-      return [pattern, total === null ? "" : `${total} 条匹配`].filter(Boolean).join(" ");
+      return [pattern, total === null ? "" : `${total} matches`].filter(Boolean).join(" ");
     }
 
     case "searched": {
       const query = firstText(args.query);
       const total = Array.isArray(result.results) ? result.results.length : null;
-      return [query, total === null ? "" : `搜索到 ${total} 条结果`].filter(Boolean).join(" ");
+      return [query, total === null ? "" : `${total} results`].filter(Boolean).join(" ");
     }
 
     case "mcp tools": {
@@ -137,7 +129,7 @@ export function toolSummary(data) {
       const total = asCount(result.exposed_tools)
         ?? asCount(result.matched)
         ?? (tools ? tools.length : null);
-      return [query, total === null ? "" : `${total} 个工具`].filter(Boolean).join(" ");
+      return [query, total === null ? "" : `${total} tools`].filter(Boolean).join(" ");
     }
 
     case "planned": {
@@ -147,7 +139,7 @@ export function toolSummary(data) {
       if (!tasks) {
         return "";
       }
-      return [firstText(tasks[0]), `${tasks.length} 项任务`].filter(Boolean).join(" ");
+      return [firstText(tasks[0]), `${tasks.length} lists`].filter(Boolean).join(" ");
     }
 
     case "completed":

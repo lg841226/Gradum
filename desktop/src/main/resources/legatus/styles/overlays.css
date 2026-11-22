@@ -44,10 +44,10 @@
 
 .unlock-backdrop {
     inset: 0;
-    z-index: var(--z-modal);
     display: grid;
     position: fixed;
     place-items: center;
+    z-index: var(--z-modal);
     padding: var(--space-4);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
@@ -149,7 +149,7 @@
     background: var(--bg-raised);
     border-radius: var(--radius-control);
     border: 1px solid var(--border-strong);
-    font-family: var(--font-code);
+    font-family: var(--font-code), ui-monospace;
 }
 
 .unlock-code:focus {

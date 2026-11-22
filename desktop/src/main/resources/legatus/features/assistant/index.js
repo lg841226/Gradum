@@ -62,8 +62,8 @@ export function mountAssistant(store, {panel, onOpenFile}) {
       closePickers();
       store.setState(toggleFilesPatch(store.getState()));
     };
-    modelPicker = createModelPicker({onOtherOpen: closePickers});
-    permissionPicker = createPermissionPicker({onOtherOpen: closePickers});
+    modelPicker = createModelPicker({onOtherOpen: closePickers, onOpen: () => refreshCatalog()});
+    permissionPicker = createPermissionPicker({onOtherOpen: closePickers, onOpen: () => refreshCatalog()});
     ui.modelPicker = modelPicker;
     ui.permissionPicker = permissionPicker;
     ui.composer = createComposer({
@@ -552,6 +552,13 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     restoreOwnership(saved);
     setActive(saved.active && tabs.has(saved.active) ? saved.active : tabs.keys().next().value);
 
+    refreshCatalog();
+  }
+
+  let catalogRetryTimer = null;
+  const CATALOG_RETRY_MS = 10_000;
+
+  function refreshCatalog() {
     listModels()
       .then((models) => {
         ui.modelPicker.applyModels(models);
@@ -559,8 +566,14 @@ export function mountAssistant(store, {panel, onOpenFile}) {
         const sendable = ui.modelPicker.hasModels();
         ui.composer.setSendEnabled(sendable);
         splitUi.composer.setSendEnabled(sendable);
+        if (sendable) {
+          stopCatalogRetry();
+        } else {
+          scheduleCatalogRetry();
+        }
       })
       .catch(() => {
+        scheduleCatalogRetry();
       });
 
     listModes()
@@ -570,6 +583,23 @@ export function mountAssistant(store, {panel, onOpenFile}) {
       })
       .catch(() => {
       });
+  }
+
+  function scheduleCatalogRetry() {
+    if (catalogRetryTimer) {
+      return;
+    }
+    catalogRetryTimer = setTimeout(() => {
+      catalogRetryTimer = null;
+      refreshCatalog();
+    }, CATALOG_RETRY_MS);
+  }
+
+  function stopCatalogRetry() {
+    if (catalogRetryTimer) {
+      clearTimeout(catalogRetryTimer);
+      catalogRetryTimer = null;
+    }
   }
 
   function sendText(forUi, text, {retry = false} = {}) {

@@ -13,9 +13,9 @@
 }
 
 .slot .list-hint {
-    padding: var(--space-1) var(--space-2);
     color: var(--text-mute);
     font-size: var(--font-size-small);
+    padding: var(--space-1) var(--space-2);
 }
 
 .slot .list-item > .icon {
@@ -37,13 +37,13 @@
 }
 
 .statusbar .statusbar-left {
-    flex: 1 1 auto;
     min-width: 0;
+    flex: 1 1 auto;
 }
 
 .statusbar .statusbar-root.text-field {
-    flex: 1 1 auto;
     width: auto;
+    flex: 1 1 auto;
     min-width: 120px;
     color: var(--text-dim);
 }
@@ -66,16 +66,14 @@
     min-width: 0;
 }
 
-/* A read-only breadcrumb layer over the editable root field. It ignores
-   pointers so the field keeps the whole hit area and its original behaviour. */
 .statusbar .statusbar-path {
-    position: absolute;
     inset: 0;
     display: flex;
-    align-items: center;
-    gap: var(--space-1);
     overflow: hidden;
+    position: absolute;
+    align-items: center;
     pointer-events: none;
+    gap: var(--space-1);
     color: var(--text-dim);
 }
 
@@ -92,7 +90,6 @@
     color: var(--text-mute);
 }
 
-/* While the field is being edited the raw value owns it; the layer steps aside. */
 .statusbar .statusbar-path-field:focus-within .statusbar-path {
     visibility: hidden;
 }
@@ -106,10 +103,10 @@
 }
 
 .assistant .chat-columns {
-    flex: 1 1 auto;
-    display: flex;
-    min-height: 0;
     min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex: 1 1 auto;
     position: relative;
 }
 

@@ -9,7 +9,7 @@ import java.util.zip.ZipOutputStream
 plugins {
   kotlin("jvm") version "2.4.21"
   kotlin("plugin.serialization") version "2.4.21"
-  id("io.ktor.plugin") version "3.0.3"
+  id("io.ktor.plugin") version "3.6.1"
 }
 
 group = "com.gradum"
@@ -102,13 +102,13 @@ repositories {
 }
 
 dependencies {
-  implementation("io.ktor:ktor-server-core:3.0.3")
-  implementation("io.ktor:ktor-server-netty:3.0.3")
-  implementation("io.ktor:ktor-server-content-negotiation:3.0.3")
-  implementation("io.ktor:ktor-serialization-kotlinx-json:3.0.3")
-  implementation("io.ktor:ktor-client-core:3.0.3")
-  implementation("io.ktor:ktor-client-cio:3.0.3")
-  implementation("io.ktor:ktor-client-content-negotiation:3.0.3")
+  implementation("io.ktor:ktor-server-core:3.6.1")
+  implementation("io.ktor:ktor-server-netty:3.6.1")
+  implementation("io.ktor:ktor-server-content-negotiation:3.6.1")
+  implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.1")
+  implementation("io.ktor:ktor-client-core:3.6.1")
+  implementation("io.ktor:ktor-client-cio:3.6.1")
+  implementation("io.ktor:ktor-client-content-negotiation:3.6.1")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
   implementation("org.jline:jline:3.30.17")
@@ -116,9 +116,9 @@ dependencies {
   implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.3.0")
   implementation("ch.qos.logback:logback-classic:1.6.3")
   implementation("com.formdev:flatlaf:3.7.2")
-  testImplementation("io.ktor:ktor-server-test-host-jvm:3.0.3")
-  testImplementation("io.ktor:ktor-server-test-host:3.0.3")
-  testImplementation("io.ktor:ktor-client-mock:3.0.3")
+  testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.1")
+  testImplementation("io.ktor:ktor-server-test-host:3.6.1")
+  testImplementation("io.ktor:ktor-client-mock:3.6.1")
   testImplementation("org.jetbrains.kotlin:kotlin-test:2.1.0")
   testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.1.0")
   testImplementation("io.mockk:mockk:1.13.13")

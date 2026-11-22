@@ -109,8 +109,6 @@
     display: none;
 }
 
-/* Folded: the wider row inset would push the lone icon off the column centre,
-   so the row drops its padding and centres the icon inside its own width. */
 .settings-window.is-nav-collapsed .settings-nav .list-item {
     justify-content: center;
     padding: 0;
@@ -214,10 +212,8 @@
 .settings-body {
     display: flex;
     overflow-y: auto;
-    min-height: 0;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--settings-head) var(--space-4) var(--space-4);
+    min-height: 0;
     --fade-top: 0px;
     --fade-bottom: 0px;
     --fade-recover: 0px;
@@ -225,6 +221,8 @@
     mask-mode: alpha;
     mask-repeat: no-repeat;
     mask-size: 100% 100%;
+    gap: var(--space-4);
+    padding: var(--settings-head) var(--space-4) var(--space-4);
     mask-image: linear-gradient(
             to bottom,
             transparent 0,
@@ -327,14 +325,14 @@
 @media (hover: none), (pointer: coarse), (max-width: 720px) {
     .settings-window {
         inset: 0;
-        width: auto;
-        height: auto;
+        border: 0;
         min-width: 0;
         min-height: 0;
+        border-radius: 0;
+        width: auto;
+        height: auto;
         max-width: none;
         max-height: none;
-        border: 0;
-        border-radius: 0;
         box-shadow: none;
         grid-template-columns: var(--settings-nav-collapsed) minmax(0, 1fr);
     }
@@ -354,8 +352,8 @@
 
     .settings-header {
         cursor: default;
-        padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
         padding-left: var(--space-3);
+        padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
     }
 
     .settings-nav {

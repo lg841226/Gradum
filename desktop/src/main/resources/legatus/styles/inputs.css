@@ -92,8 +92,6 @@
     margin-bottom: var(--space-1);
 }
 
-/* The cursor-anchored context menu shares the dropdown's popup surface but is
-   sized to its rows and never scrolls, so it reads as the same material. */
 .context-menu {
     top: 0;
     left: 0;
@@ -214,8 +212,6 @@
     box-shadow: 0 1px 3px rgb(9 13 24 / 22%);
 }
 
-/* The transition only exists after the first placement, so the initial render
-   snaps into place instead of sliding in from the left edge. */
 .segmented-thumb.is-ready {
     transition: transform var(--motion-fast) var(--ease-standard),
     width var(--motion-fast) var(--ease-standard);
