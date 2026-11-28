@@ -18,6 +18,7 @@ import {mountTooltip} from "./ui/components/tooltip.js";
 import {mountDiagnostics} from "./features/diagnostics.js";
 import {createLayoutWriter, loadLayout} from "./core/persistence.js";
 import {createInitialState} from "./core/schema.js";
+import {EDITOR_THEMES} from "./core/theme.js";
 import {applyCodeFontFamily, remeasureAfterFonts} from "./core/fonts.js";
 import {STORAGE_KEYS} from "./core/storageKeys.js";
 import {readStorage} from "./core/storage.js";
@@ -44,6 +45,8 @@ async function reloadUserStyles(paths, prune = false) {
       }
     }
   }
+
+  const found = new Set();
   await Promise.all(cssPaths.map(async (path) => {
     let node = userStyles.get(path);
     if (!node) {
@@ -56,10 +59,19 @@ async function reloadUserStyles(paths, prune = false) {
       const source = await readFile(path);
       if (source !== null) {
         node.textContent = source;
+        for (const match of source.matchAll(/\[data-editor-theme=["']([^"']+)["']]/g)) {
+          found.add(match[1]);
+        }
       }
     } catch (_error) {
     }
   }));
+
+  for (const builtIn of ["auto", ...EDITOR_THEMES.map((theme) => theme.id)]) {
+    found.delete(builtIn);
+  }
+
+  store.setState({editorThemes: [...found]});
 }
 
 const canvas = document.getElementById("canvas");
@@ -117,14 +129,17 @@ const documents = {
     if (!raw) {
       return null;
     }
+
     const currentRoot = String(currentPath || DEFAULT_SKILL).split("/")[0];
     const slash = raw.indexOf("/");
     const root = slash >= 0 ? raw.slice(0, slash) : currentRoot;
     const relative = (slash >= 0 ? raw.slice(slash + 1) : raw).trim();
+
     if (root === "skills") {
       const bare = relative.replace(/\.kt$/, "");
       return /^[A-Za-z_][A-Za-z0-9_]*$/.test(bare) ? `skills/${bare}.kt` : null;
     }
+
     if (root === "ui") {
       const parts = relative.split("/");
       if (!relative || relative.includes("\\")
@@ -151,9 +166,6 @@ const documents = {
 
 const getActiveDoc = activeDoc;
 
-// Host commands. The editor container owns the listener; these entries say what
-// a key means and when it applies. Edit keys the code surface consumed never
-// reach here, and the first enabled entry for a key wins.
 let assistant = null;
 const hasDocument = ({getActiveDoc: resolve, state}) => !state.reader && Boolean(resolve(state));
 
@@ -271,6 +283,7 @@ try {
       pane,
     });
   }
+
   const settings = mountSettings(store, {canvas, theme: editor.theme});
   mountMenubar(store, {
     canvas,
@@ -291,6 +304,7 @@ try {
     },
     onToggleSettings: () => settings.toggle(),
   });
+
   const sessionRemaining = document.documentElement.getAttribute("data-session-remaining");
   const statusBar = mountStatusBar(store, {
     canvas,
@@ -298,6 +312,7 @@ try {
     scope: document.documentElement.getAttribute("data-session-scope"),
     sessionRemaining: sessionRemaining === null ? null : Number(sessionRemaining),
   });
+
   mountMonitor({host: statusBar.right});
   mountOffline({canvas});
   mountTooltip({container: canvas});

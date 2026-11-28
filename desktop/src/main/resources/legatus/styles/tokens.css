@@ -55,6 +55,22 @@
     --syn-function: #56a8f5;
     --syn-annotation: #b3ae60;
 
+    /* Editor surface */
+    --editor-bg: var(--bg-island);
+    --editor-text: var(--code-text);
+    --editor-selection: var(--accent-selection);
+    --editor-active-line: color-mix(in srgb, var(--bg-raised) 35%, transparent);
+    --editor-caret: var(--text);
+    --editor-caret-shadow: var(--accent);
+    --editor-gutter: var(--text-mute);
+    --editor-gutter-active: var(--text-dim);
+    --editor-indent-guide: var(--indent-guide);
+    --editor-match-bg: var(--match-bg);
+    --editor-match-border: var(--match-border);
+    --editor-glyph-box: var(--glyph-box);
+    --editor-error: var(--error);
+    --editor-warning: var(--warning);
+
     /* Brand and completion marks */
     --icon-kotlin-body: #a571e6;
     --icon-node-val-bg: #2f2936;
@@ -201,4 +217,172 @@
     --icon-node-word-ink: #e66d17;
     --icon-node-type-ink: #3574f0;
     --icon-node-snippet-ink: #6c707e;
+}
+
+/* Editor color schemes. These come after the interface theme blocks so an
+   explicit data-editor-theme wins over the data-theme derivation at equal
+   specificity. Any additional name works the same way — write a
+   [data-editor-theme="your-name"] block in ui/theme.css and it shows up in
+   Settings. */
+.canvas[data-editor-theme="dark"] {
+    --editor-bg: #212327;
+    --editor-text: #c0c4cb;
+    --editor-selection: color-mix(in srgb, var(--accent) 22%, #212327);
+    --editor-active-line: color-mix(in srgb, #393b40 35%, transparent);
+    --editor-caret: #dfe1e5;
+    --editor-caret-shadow: #3574f0;
+    --editor-gutter: #6f737a;
+    --editor-gutter-active: #a9b0b8;
+    --editor-indent-guide: color-mix(in srgb, #dfe1e5 16%, transparent);
+    --editor-match-bg: color-mix(in srgb, #3574f0 30%, transparent);
+    --editor-match-border: color-mix(in srgb, #3574f0 65%, transparent);
+    --editor-glyph-box: #e7bc4b;
+    --editor-error: #db5c5c;
+    --editor-warning: #e7bc4b;
+
+    --syn-type: #b3ae60;
+    --syn-number: #2aacb8;
+    --syn-string: #6aab73;
+    --syn-comment: #7a7e85;
+    --syn-keyword: #cf8e6d;
+    --syn-function: #56a8f5;
+    --syn-annotation: #b3ae60;
+}
+
+.canvas[data-editor-theme="light"] {
+    --editor-bg: #ffffff;
+    --editor-text: #1f2329;
+    --editor-selection: color-mix(in srgb, var(--accent) 16%, white);
+    --editor-active-line: color-mix(in srgb, #e4e6ea 55%, transparent);
+    --editor-caret: #1f2329;
+    --editor-caret-shadow: #3574f0;
+    --editor-gutter: #8a919b;
+    --editor-gutter-active: #545b64;
+    --editor-indent-guide: color-mix(in srgb, #1f2329 18%, transparent);
+    --editor-match-bg: color-mix(in srgb, #3574f0 30%, transparent);
+    --editor-match-border: color-mix(in srgb, #3574f0 65%, transparent);
+    --editor-glyph-box: #b07d0a;
+    --editor-error: #c0392b;
+    --editor-warning: #b07d0a;
+
+    --syn-type: #808000;
+    --syn-number: #1750eb;
+    --syn-string: #067d17;
+    --syn-comment: #8c8c8c;
+    --syn-keyword: #0033b3;
+    --syn-function: #00627a;
+    --syn-annotation: #808000;
+}
+
+/* Editor schemes. A user stylesheet may redefine any of these by
+   writing a block with the same name — it is injected after this file, so it
+   wins at equal specificity. */
+
+/* GitHub Primer light: canvas #ffffff, fg #1f2328, the prettylights syntax
+   set (keyword #cf222e, string #0a3069, number #0550ae, entity #8250df). */
+.canvas[data-editor-theme="github-light"] {
+    --editor-bg: #ffffff;
+    --editor-text: #1f2328;
+    --editor-selection: #b6d6ef;
+    --editor-active-line: #f6f8fa;
+    --editor-caret: #1f2328;
+    --editor-caret-shadow: #0969da;
+    --editor-gutter: #8c959f;
+    --editor-gutter-active: #24292f;
+    --editor-indent-guide: #d1d9e0;
+    --editor-match-bg: color-mix(in srgb, #ffef44 55%, transparent);
+    --editor-match-border: color-mix(in srgb, #9a6700 60%, transparent);
+    --editor-glyph-box: #9a6700;
+    --editor-error: #cf222e;
+    --editor-warning: #9a6700;
+
+    --syn-type: #953800;
+    --syn-number: #0550ae;
+    --syn-string: #0a3069;
+    --syn-comment: #6e7781;
+    --syn-keyword: #cf222e;
+    --syn-function: #8250df;
+    --syn-annotation: #9a6700;
+}
+
+/* GitHub Primer dark default: canvas #0d1117, fg #e6edf3, gutter #6e7681,
+   the prettylights dark syntax set (keyword #ff7b72, string #a5d6ff,
+   number #79c0ff, function #d2a8ff). */
+.canvas[data-editor-theme="github-dark"] {
+    --editor-bg: #0d1117;
+    --editor-text: #e6edf3;
+    --editor-selection: #132e49;
+    --editor-active-line: #161b22;
+    --editor-caret: #e6edf3;
+    --editor-caret-shadow: #1f6feb;
+    --editor-gutter: #6e7681;
+    --editor-gutter-active: #e6edf3;
+    --editor-indent-guide: #2f3337;
+    --editor-match-bg: color-mix(in srgb, #e3b341 30%, transparent);
+    --editor-match-border: color-mix(in srgb, #e3b341 65%, transparent);
+    --editor-glyph-box: #e3b341;
+    --editor-error: #f85149;
+    --editor-warning: #d29922;
+
+    --syn-type: #79c0ff;
+    --syn-number: #79c0ff;
+    --syn-string: #a5d6ff;
+    --syn-comment: #8b949e;
+    --syn-keyword: #ff7b72;
+    --syn-function: #d2a8ff;
+    --syn-annotation: #d29922;
+}
+
+/* Linear light: white canvas, Nordic-gray ink #232326, Mercury #f4f5f8
+   rows, the brand indigo #5e6ad2 as the caret and search anchor. */
+.canvas[data-editor-theme="linear-light"] {
+    --editor-bg: #ffffff;
+    --editor-text: #232326;
+    --editor-selection: #d4d8f2;
+    --editor-active-line: #f4f5f8;
+    --editor-caret: #232326;
+    --editor-caret-shadow: #5e6ad2;
+    --editor-gutter: #8a8f98;
+    --editor-gutter-active: #232326;
+    --editor-indent-guide: #e2e4e7;
+    --editor-match-bg: color-mix(in srgb, #5e6ad2 22%, transparent);
+    --editor-match-border: color-mix(in srgb, #5e6ad2 55%, transparent);
+    --editor-glyph-box: #9a6700;
+    --editor-error: #e5484d;
+    --editor-warning: #9a6700;
+
+    --syn-type: #0a7b8a;
+    --syn-number: #b45d05;
+    --syn-string: #0b7a5b;
+    --syn-comment: #8a8f98;
+    --syn-keyword: #6e45d2;
+    --syn-function: #5e6ad2;
+    --syn-annotation: #9a6700;
+}
+
+/* Linear dark: marketing black #08090a, panel rows #101112, text #f7f8f8,
+   secondary #8a8f98, borders #23252a, brand indigo #5e6ad2. */
+.canvas[data-editor-theme="linear-dark"] {
+    --editor-bg: #08090a;
+    --editor-text: #f7f8f8;
+    --editor-selection: #1a2044;
+    --editor-active-line: #101112;
+    --editor-caret: #f7f8f8;
+    --editor-caret-shadow: #5e6ad2;
+    --editor-gutter: #40444b;
+    --editor-gutter-active: #d0d6e0;
+    --editor-indent-guide: #23252a;
+    --editor-match-bg: color-mix(in srgb, #5e6ad2 35%, transparent);
+    --editor-match-border: color-mix(in srgb, #5e6ad2 65%, transparent);
+    --editor-glyph-box: #f2c94c;
+    --editor-error: #eb5757;
+    --editor-warning: #f2c94c;
+
+    --syn-type: #56c5d4;
+    --syn-number: #f2994a;
+    --syn-string: #7ddfb0;
+    --syn-comment: #62666d;
+    --syn-keyword: #b892ff;
+    --syn-function: #7b8cff;
+    --syn-annotation: #f2c94c;
 }

@@ -5,10 +5,11 @@
 import {createChatModel} from "../../domain/chat/model.js";
 import {createChatView} from "./view.js";
 
-export function createChat({messages, onRetry, onOpenFile}) {
+export function createChat({messages, askSlot, onRetry, onOpenFile}) {
   const model = createChatModel();
   const view = createChatView({
     messages,
+    askSlot,
     onGroupToggle: () => model.toggleGroup(),
     onRetry,
     onOpenFile,

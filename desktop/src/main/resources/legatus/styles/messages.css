@@ -210,7 +210,7 @@
 .assistant .ask-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
     padding: var(--space-3);
     box-shadow: var(--shadow-popup);
     border-radius: var(--radius-island);
@@ -218,53 +218,71 @@
     border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
+.assistant .ask-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.assistant .ask-head .icon {
+    color: var(--text-dim);
+}
+
 .assistant .ask-title {
+    color: var(--text);
+    font-size: var(--font-size-ui);
     font-weight: var(--weight-semibold);
 }
 
 .assistant .ask-details {
     white-space: pre-wrap;
     word-break: break-word;
+    overflow: auto;
+    max-height: 9em;
     color: var(--text-dim);
-    font-size: var(--font-size-small);
-    font-family: var(--font-code), ui-monospace;
+    font-size: var(--font-size-ui);
+}
+
+.assistant .ask-elapsed {
+    color: var(--text-mute);
+    margin-right: var(--space-2);
+    font-variant-numeric: tabular-nums;
 }
 
 .assistant .ask-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-1);
 }
 
 .assistant .ask-button {
     font: inherit;
     cursor: pointer;
+    border: 0;
+    gap: var(--space-2);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
     background: transparent;
-    color: var(--text-dim);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     height: var(--control-height);
-    border: 1px solid var(--border);
-    font-size: var(--font-size-small);
+    font-size: var(--font-size-ui);
     font-weight: var(--weight-medium);
     border-radius: var(--radius-control);
     transition: background var(--motion-fast) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard);
 }
 
-.assistant .ask-button:hover {
-    color: var(--text);
-    background: var(--bg-raised);
+.assistant .ask-button:hover:not(:disabled),
+.assistant .ask-button:focus {
+    outline: none;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
-.assistant .ask-button[data-semantics="allow_once"],
-.assistant .ask-button[data-semantics="allow_always"] {
-    color: var(--ok);
-    border-color: var(--ok);
-}
-
-.assistant .ask-button[data-semantics="reject"] {
-    color: var(--error);
-    border-color: var(--error);
+.assistant .ask-button:disabled {
+    opacity: .5;
+    cursor: default;
 }
 
 .assistant .ask-answered {
@@ -275,7 +293,12 @@
 
 .assistant .ask-input {
     display: flex;
+    align-items: center;
     gap: var(--space-2);
+}
+
+.assistant .ask-input .icon {
+    color: var(--text-dim);
 }
 
 .assistant .ask-input input {
@@ -284,13 +307,8 @@
     outline: none;
     font: inherit;
     color: var(--text);
-    padding: 0 var(--space-2);
-    background: var(--bg-canvas);
+    padding: 0;
+    background: transparent;
     height: var(--control-height);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-}
-
-.assistant .ask-input input:focus {
-    border-color: var(--accent);
+    border: none;
 }

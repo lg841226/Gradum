@@ -616,6 +616,12 @@ export const icons = {
     + ' 7.5 8.72386 7.5 9V11C7.5 11.2761 7.72386 11.5 8 11.5C8.27614 11.5 8.5 11.2761 8.5 11'
     + ' V9C8.5 8.72386 8.27614 8.5 8 8.5Z" fill="currentColor" stroke="none"/>',
 
+  // expui/general/showIgnored.svg / showIgnored_dark.svg: the "no entry" mark,
+  // a circle crossed by a slash. The platform grays it per theme; the gray is
+  // rewritten to currentColor so the host decides the paint.
+  prohibited: '<circle cx="8" cy="8" r="6.5" stroke-width="1"/>'
+    + '<path d="M3.5 12.5L12.5 3.5" stroke-width="1"/>',
+
   // expui/nodes/desktop.svg / desktop_dark.svg: the machine you are on.
   desktop: '<path d="M2 13.5C2 13.2239 2.22386 13 2.5 13L13.5 13C13.7761 13 14 13.2239 14 13.5C14'
     + ' 13.7761 13.7761 14 13.5 14L2.5 14C2.22386 14 2 13.7761 2 13.5Z" fill="currentColor" stroke="none"/>'

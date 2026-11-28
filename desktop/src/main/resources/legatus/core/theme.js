@@ -86,3 +86,12 @@ export const ACCENTS = [
 ];
 
 export const DEFAULT_ACCENT = "blue";
+
+export const EDITOR_THEMES = [
+  {id: "light", themeWord: "light"},
+  {id: "dark", themeWord: "dark"},
+  {id: "github-light", label: "GitHub Light"},
+  {id: "github-dark", label: "GitHub Dark"},
+  {id: "linear-light", label: "Linear Light"},
+  {id: "linear-dark", label: "Linear Dark"},
+];

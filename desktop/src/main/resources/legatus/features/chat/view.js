@@ -76,7 +76,7 @@ function renderUserText(bubble, text, onOpenFile) {
   }
 }
 
-export function createChatView({messages, onGroupToggle, onRetry, onOpenFile}) {
+export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpenFile}) {
   let pendingEl = null;
   let agentEl = null;
   let thinking = null;
@@ -84,8 +84,6 @@ export function createChatView({messages, onGroupToggle, onRetry, onOpenFile}) {
   let turnRoot = null;
   let retryButton = null;
 
-  // Entry state lives on the column, not on the block element: the parser
-  // replaces every block it cannot reuse, so a per-target cursor survives rewrites.
   const entries = new WeakMap();
 
   messages.addEventListener("animationend", (event) => {
@@ -364,7 +362,11 @@ export function createChatView({messages, onGroupToggle, onRetry, onOpenFile}) {
         break;
 
       case "ask":
-        renderAskCard({append, frame: effect.frame});
+        if (askSlot) {
+          renderAskCard({append: (el) => askSlot.append(el), frame: effect.frame, docked: true});
+        } else {
+          renderAskCard({append, frame: effect.frame});
+        }
         break;
 
       case "error": {
@@ -388,6 +390,7 @@ export function createChatView({messages, onGroupToggle, onRetry, onOpenFile}) {
         turnRoot = null;
         retryButton = null;
         messages.replaceChildren();
+        askSlot?.replaceChildren();
         break;
 
       default:
@@ -418,6 +421,7 @@ export function createChatView({messages, onGroupToggle, onRetry, onOpenFile}) {
       group = null;
       agentEl = null;
       pendingEl = null;
+      askSlot?.replaceChildren();
     },
   };
 }

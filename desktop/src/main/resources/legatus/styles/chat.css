@@ -1,6 +1,10 @@
 .assistant {
     min-height: 0;
     --composer-max: 700px;
+    /* Driven by the ask-bar ResizeObserver; defaults keep the strip parked
+       and the scroll button anchored until a request card is mounted. */
+    --ask-bar-bottom: 64px;
+    --ask-rise: 0px;
     position: relative;
     font-family: var(--font-ui), ui-monospace;
 }

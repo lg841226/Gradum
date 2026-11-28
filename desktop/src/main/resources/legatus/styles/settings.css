@@ -1,7 +1,7 @@
 .settings-window {
     top: 0;
     left: 0;
-    z-index: var(--z-window);
+    z-index: calc(var(--z-popup) - 1);
     display: grid;
     position: fixed;
     overflow: hidden;

@@ -31,6 +31,8 @@ export const STATE_SCHEMA = {
   performanceMode: {default: false, layout: {type: "boolean"}},
   glowEnabled: {default: true, layout: {type: "boolean"}},
   accentColor: {default: DEFAULT_ACCENT, layout: {type: "string", enum: ACCENTS.map((accent) => accent.id)}},
+  editorTheme: {default: "auto", layout: {type: "string"}},
+  editorThemes: {default: () => []},
   rememberSize: {default: true, layout: {type: "boolean"}},
   settingsX: {default: null, layout: {type: "number", clamp: (value) => Math.max(0, value)}},
   settingsY: {default: null, layout: {type: "number", clamp: (value) => Math.max(0, value)}},

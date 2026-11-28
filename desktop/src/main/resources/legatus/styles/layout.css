@@ -745,6 +745,7 @@ body.is-dragging .assistant .chat-pane {
     display: flex;
     flex: 1 1 auto;
     position: relative;
+    background: var(--editor-bg);
 }
 
 .gutter {
@@ -767,14 +768,14 @@ body.is-dragging .assistant .chat-pane {
     display: block;
     white-space: pre;
     text-align: right;
-    color: var(--text-mute);
+    color: var(--editor-gutter);
     padding-right: var(--space-3);
     font-variant-numeric: tabular-nums;
 }
 
 .gutter-line.active {
     opacity: 1;
-    color: var(--text-dim);
+    color: var(--editor-gutter-active);
 }
 
 .changed-run {
@@ -810,7 +811,7 @@ body.is-dragging .assistant .chat-pane {
     z-index: 1;
     overflow: hidden;
     pointer-events: none;
-    color: var(--code-text);
+    color: var(--editor-text);
 }
 
 .highlight code {
@@ -825,7 +826,7 @@ body.is-dragging .assistant .chat-pane {
     width: 0;
     position: absolute;
     pointer-events: none;
-    border-left: 1px dashed var(--indent-guide);
+    border-left: 1px dashed var(--editor-indent-guide);
 }
 
 .highlight .line {
@@ -840,33 +841,33 @@ body.is-dragging .assistant .chat-pane {
     z-index: -1;
     position: absolute;
     height: var(--line-height-code);
-    background: var(--accent-selection);
+    background: var(--editor-selection);
 }
 
 .highlight .line .match {
     top: 0;
     z-index: -1;
     position: absolute;
-    background: var(--match-bg);
-    border: 1px solid var(--match-border);
+    background: var(--editor-match-bg);
+    border: 1px solid var(--editor-match-border);
     height: var(--line-height-code);
 }
 
 .highlight .line.active {
-    background: color-mix(in srgb, var(--bg-raised) 35%, transparent);
+    background: var(--editor-active-line);
 }
 
 .highlight .line.errline {
-    background: color-mix(in srgb, var(--error) 14%, transparent);
+    background: color-mix(in srgb, var(--editor-error) 14%, transparent);
 }
 
 .highlight .line.warnline {
-    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    background: color-mix(in srgb, var(--editor-warning) 12%, transparent);
 }
 
 .highlight .glyph-box {
     outline-offset: -1px;
-    outline: 1px solid var(--glyph-box);
+    outline: 1px solid var(--editor-glyph-box);
 }
 
 .markers {
@@ -912,7 +913,7 @@ body.is-dragging .assistant .chat-pane {
     position: absolute;
     pointer-events: none;
     will-change: transform;
-    background: var(--text);
+    background: var(--editor-caret);
     height: var(--line-height-code);
 }
 
@@ -921,7 +922,7 @@ body.is-dragging .assistant .chat-pane {
 }
 
 .caret.is-shadow {
-    background: var(--accent);
+    background: var(--editor-caret-shadow);
 }
 
 .caret.is-visible {
@@ -1119,20 +1120,20 @@ body.is-dragging .assistant .chat-pane {
     align-items: center;
     flex-direction: column;
     justify-content: center;
-    gap: calc(2 * var(--space-4));
     color: var(--text-dim);
     background: var(--bg-island);
+    gap: calc(2 * var(--space-4));
     border-radius: var(--radius-island);
 }
 
 .offline-hero {
     display: flex;
-    width: min(360px, 70%);
     position: relative;
     align-items: center;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
+    width: min(360px, 70%);
     color: var(--text-dim);
+    margin-bottom: var(--space-2);
 }
 
 .offline-hero .icon {
@@ -1164,12 +1165,12 @@ body.is-dragging .assistant .chat-pane {
 
 .offline-check {
     inset: 0;
-    display: flex;
     opacity: 0;
+    display: flex;
     position: absolute;
     align-items: center;
-    color: var(--ok);
     justify-content: center;
+    color: var(--ok);
     transition: opacity var(--motion-slow) var(--ease-standard);
 }
 

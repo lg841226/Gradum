@@ -74,6 +74,19 @@ export function mountAssistant(store, {panel, onOpenFile}) {
       onStop: () => tabs.get(paneTabId(ui))?.stream.stop(),
       onChange: () => saveDraft(ui),
     });
+
+    ui.composer.askBar = document.createElement("div");
+    ui.composer.askBar.className = "ask-bar";
+    const syncAskBar = () => {
+      const bottom = ui.composer.root.offsetHeight + 16;
+      ui.composer.askBar.style.setProperty("--ask-bar-bottom", `${bottom}px`);
+      const rise = Math.max(0, ui.composer.askBar.offsetHeight - 24);
+      ui.composer.root.style.setProperty("--ask-rise", `${rise}px`);
+    };
+
+    const askBarObserver = new ResizeObserver(syncAskBar);
+    askBarObserver.observe(ui.composer.root);
+    askBarObserver.observe(ui.composer.askBar);
     return ui;
   };
 
@@ -102,6 +115,29 @@ export function mountAssistant(store, {panel, onOpenFile}) {
   function paneTabId(forUi) {
     return workspace[sideOf(forUi)];
   }
+
+  window.testAsk = (variant = "choices") => {
+    const tab = tabs.get(activeId());
+    if (!tab) {
+      return;
+    }
+    const data = variant === "input"
+      ? {
+        demo: true,
+        details: "Which environment should the skill target before it runs?",
+        input: {},
+      }
+      : {
+        demo: true,
+        details: "Legatus wants to edit skills/HelloSkill.kt outside the project root.",
+        choices: [
+          {semantics: "reject"},
+          {semantics: "allow_once"},
+          {semantics: "allow_always"},
+        ],
+      };
+    tab.chat.handleEvent({type: "ask_interaction", data});
+  };
 
   const draftKey = (sessionId) => `gradum.draft.${sessionId}`;
 
@@ -136,16 +172,19 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     if (!saved) {
       return;
     }
+
     const side = workspace.left === tab.id
       ? "left"
       : workspace.right === tab.id ? "right" : null;
     if (!side) {
       return;
     }
+
     const forUi = side === "left" ? ui : splitUi;
     if (forUi.composer.text().trim()) {
       return;
     }
+
     forUi.composer.restore(saved);
   }
 
@@ -167,10 +206,12 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     if (projectRoot) {
       return;
     }
+
     const defaultRoot = document.documentElement.dataset.defaultRoot || "";
     if (!defaultRoot) {
       return;
     }
+
     lastRoot = defaultRoot;
     writeStorage(STORAGE_KEYS.projectRoot, defaultRoot);
     store.setState({projectRoot: defaultRoot});
@@ -312,14 +353,18 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     for (const [pane, composer, id] of hosts) {
       const tab = tabs.get(id);
       if (tab && tab.messages.parentElement !== pane) {
-        pane.append(tab.messages, composer.root, composer.bar);
+        pane.append(tab.messages, composer.askBar, composer.root, composer.bar);
+      }
+      // Request cards live in this side's own strip, never in the chip bar.
+      if (tab && tab.askSlot.parentElement !== composer.askBar) {
+        composer.askBar.replaceChildren(tab.askSlot);
       }
     }
 
     for (const tab of tabs.values()) {
       const parked = tab !== tabs.get(workspace.left) && tab !== rightTab;
       if (parked && tab.messages.parentElement !== vault) {
-        vault.append(tab.messages);
+        vault.append(tab.messages, tab.askSlot);
       }
     }
   }
@@ -439,11 +484,14 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     const messages = document.createElement("div");
     messages.className = "messages";
 
-    const tab = {id, fresh, messages, started: false};
+    const askSlot = document.createElement("div");
+    askSlot.className = "ask-slot";
+
+    const tab = {id, fresh, messages, askSlot, started: false};
 
     tab.watch = new MutationObserver(() => scheduleScrollSync());
     tab.watch.observe(messages, {childList: true, subtree: true, characterData: true});
-    tab.chat = createChat({messages, onRetry: () => retryTab(tab), onOpenFile});
+    tab.chat = createChat({messages, askSlot, onRetry: () => retryTab(tab), onOpenFile});
     tab.stream = createStreamController({
       onStart: () => render(),
       onFrame: (frame) => tab.chat.handleEvent(frame),
@@ -459,7 +507,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     });
 
     tabs.set(id, tab);
-    vault.append(messages);
+    vault.append(messages, askSlot);
     return tab;
   }
 
@@ -533,6 +581,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     if (wired) {
       return;
     }
+
     wired = true;
 
     seedRoot();

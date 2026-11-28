@@ -4,7 +4,7 @@ import {createSegmented, setSegmentedValue} from "../ui/components/segmented.js"
 import {createSelect} from "../ui/components/select.js";
 import {createSwitch, setSwitchValue} from "../ui/components/switch.js";
 import {copy} from "../ui/copy.js";
-import {ACCENTS, DEFAULT_ACCENT} from "../core/theme.js";
+import {ACCENTS, DEFAULT_ACCENT, EDITOR_THEMES} from "../core/theme.js";
 import {applyCodeFontFamily, CODE_FONT_FAMILIES, defaultFontFamily, remeasureAfterFonts,} from "../core/fonts.js";
 
 const SCALES = [0.9, 1, 1.1, 1.25];
@@ -149,9 +149,27 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => store.setState({glowEnabled: value}),
   });
 
+  const editorThemeOptions = (custom) => [
+    {value: "auto", label: constraints.appearance.editorThemeFollow},
+    ...EDITOR_THEMES.map(({id, themeWord, label}) => ({
+      value: id,
+      label: themeWord ? copy.theme[themeWord] : label,
+    })),
+    ...custom.map((name) => ({value: name, label: name})),
+  ];
+
+  const editorThemeSelect = createSelect({
+    label: constraints.appearance.editorTheme,
+    options: editorThemeOptions(store.getState().editorThemes ?? []),
+    value: store.getState().editorTheme ?? "auto",
+    portal: canvas,
+    onChange: (value) => store.setState({editorTheme: value}),
+  });
+
   const selects = [
     scaleSelect,
     accentSelect,
+    editorThemeSelect,
     uiFontSelect,
     codeFontSelect,
     codeFamilyPicker,
@@ -234,6 +252,7 @@ export function mountSettings(store, {canvas, theme}) {
     createCard(constraints.appearance.interfaceGroup, [
       createRow(constraints.appearance.theme, "", themeGroup),
       createRow(constraints.appearance.accentColor, constraints.appearance.accentColorDetail, accentSelect.element),
+      createRow(constraints.appearance.editorTheme, constraints.appearance.editorThemeDetail, editorThemeSelect.element),
       createRow(constraints.appearance.scale, constraints.appearance.scaleDetail, scaleSelect.element),
       createRow(constraints.appearance.interfaceFont, constraints.appearance.interfaceFontDetail, uiFontSelect.element),
       createRow(constraints.appearance.backgroundGlow, constraints.appearance.backgroundGlowDetail, glowSwitch),
@@ -456,6 +475,22 @@ export function mountSettings(store, {canvas, theme}) {
     }
   };
 
+  let appliedEditorTheme = null;
+  let editorThemesKey = null;
+
+  const applyEditorTheme = (state) => {
+    const value = state.editorTheme ?? "auto";
+    if (value === appliedEditorTheme) {
+      return;
+    }
+    appliedEditorTheme = value;
+    if (value === "auto") {
+      delete canvas.dataset.editorTheme;
+    } else {
+      canvas.dataset.editorTheme = value;
+    }
+  };
+
   let appliedScale = "";
 
   const applyScale = (state) => {
@@ -568,6 +603,7 @@ export function mountSettings(store, {canvas, theme}) {
     applyMotion(state);
     applyAccent(state);
     applyGlow(state);
+    applyEditorTheme(state);
     applyNavCollapsed(state);
 
     scaleSelect.setValue(state.uiScale ?? 1);
@@ -576,6 +612,14 @@ export function mountSettings(store, {canvas, theme}) {
     lineHeightSelect.setValue(state.codeLineHeight ?? 1.5);
     syncCodeFamily(state);
     accentSelect.setValue(state.accentColor ?? DEFAULT_ACCENT);
+    const customThemes = state.editorThemes ?? [];
+    const themesKey = customThemes.join("|");
+    if (themesKey !== editorThemesKey) {
+      editorThemesKey = themesKey;
+      editorThemeSelect.setOptions(editorThemeOptions(customThemes), state.editorTheme ?? "auto");
+    } else {
+      editorThemeSelect.setValue(state.editorTheme ?? "auto");
+    }
     setSwitchValue(glowSwitch, state.glowEnabled !== false);
     refreshSegmented();
     setSwitchValue(restoreFileSwitch, state.restoreFile !== false);
