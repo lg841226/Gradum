@@ -4,8 +4,6 @@ import {renderTabStrip} from "../ui/components/tab.js";
 import {openContextMenu} from "../ui/components/contextMenu.js";
 import {copy} from "../ui/copy.js";
 
-// A name is taken when it is already on disk or open in a tab. Renaming ignores
-// the tab being renamed so a no-op rename stays valid.
 function isNameTaken(state, name, exceptId = null) {
   if (state.files.includes(name)) {
     return true;
@@ -14,7 +12,14 @@ function isNameTaken(state, name, exceptId = null) {
 }
 
 function iconFor(name) {
-  return name.toLowerCase().endsWith(".kt") ? "kotlin" : null;
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".kt")) {
+    return "kotlin";
+  }
+  if (lower.endsWith(".css")) {
+    return "css";
+  }
+  return null;
 }
 
 function labelFor(name) {

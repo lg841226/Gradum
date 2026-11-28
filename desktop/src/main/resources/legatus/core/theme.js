@@ -75,3 +75,14 @@ export function createTheme(root, {mode} = {}) {
     },
   };
 }
+
+export const ACCENTS = [
+  {id: "blue", label: "Blue", value: "#3574f0"},
+  {id: "violet", label: "Violet", value: "#8b5cf6"},
+  {id: "teal", label: "Teal", value: "#14a09a"},
+  {id: "green", label: "Green", value: "#3fa062"},
+  {id: "amber", label: "Amber", value: "#d99a2b"},
+  {id: "rose", label: "Rose", value: "#e0557c"},
+];
+
+export const DEFAULT_ACCENT = "blue";

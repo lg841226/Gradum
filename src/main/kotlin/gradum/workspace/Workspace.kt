@@ -12,13 +12,13 @@ const val UI_ROOT: String = "ui"
 
 data class WorkspaceRoot(val name: String, val directory: File)
 
-/**
- * One tree over the registered roots. A path is always `root/relative/path`;
- * reads, writes, and deploys resolve that string against exactly one root.
- */
-class Workspace(roots: List<WorkspaceRoot>) {
+class Workspace(
+  roots: List<WorkspaceRoot>,
+  virtualFiles: Map<String, String> = emptyMap()
+) {
   private val roots: List<WorkspaceRoot> = roots.toList()
   private val rootDirectories: Map<String, File>
+  private val virtualFiles: Map<String, String> = virtualFiles.toMap()
 
   init {
     require(this.roots.map { root -> root.name }.distinct().size == this.roots.size) {
@@ -33,11 +33,26 @@ class Workspace(roots: List<WorkspaceRoot>) {
   fun registeredRoots(): List<WorkspaceRoot> = roots
 
   fun tree(): List<Map<String, Any?>> = roots.map { root ->
+    val children: List<Map<String, Any?>> = listChildren(root.directory, root.name)
+    val onDisk: Set<String> = children.map { node -> node["name"] as String }.toSet()
+    val virtual: List<Map<String, Any?>> = virtualFiles.keys
+      .asSequence()
+      .filter { path -> path.startsWith("${root.name}/") }
+      .map { path -> path.removePrefix("${root.name}/") }
+      .filter { relative -> !relative.contains('/') && relative !in onDisk }
+      .map { relative ->
+        mapOf(
+          "name" to relative,
+          "path" to "${root.name}/$relative",
+          "directory" to false,
+        )
+      }
+      .toList()
     mapOf(
       "name" to root.name,
       "path" to root.name,
       "directory" to true,
-      "children" to listChildren(root.directory, root.name),
+      "children" to (children + virtual).sortedWith(CHILD_ORDER),
     )
   }
 
@@ -46,7 +61,7 @@ class Workspace(roots: List<WorkspaceRoot>) {
     return if (Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS)) {
       Files.readString(candidate, Charsets.UTF_8)
     } else {
-      null
+      virtualFiles[path]
     }
   }
 
@@ -55,6 +70,11 @@ class Workspace(roots: List<WorkspaceRoot>) {
     require(!Files.isDirectory(candidate, LinkOption.NOFOLLOW_LINKS)) {
       "Workspace path is a directory: '$path'"
     }
+
+    if (!Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS) && virtualFiles[path] == text) {
+      return
+    }
+
     val parent: Path? = candidate.parent
     require(parent != null && Files.isDirectory(parent)) {
       "Parent directory does not exist for '$path'"
@@ -95,10 +115,7 @@ class Workspace(roots: List<WorkspaceRoot>) {
           else -> null
         }
       }
-      .sortedWith(
-        compareByDescending<Map<String, Any?>> { node -> node["directory"] == true }
-          .thenBy { node -> node["name"] as String }
-      )
+      .sortedWith(CHILD_ORDER)
       .toList()
   }
 
@@ -133,6 +150,10 @@ class Workspace(roots: List<WorkspaceRoot>) {
 }
 
 private val ROOT_NAME_PATTERN: Regex = Regex("[A-Za-z0-9_-]+")
+
+private val CHILD_ORDER: Comparator<Map<String, Any?>> =
+  compareByDescending<Map<String, Any?>> { node -> node["directory"] == true }
+    .thenBy { node -> node["name"] as String }
 
 object WorkspaceHost {
   @Volatile

@@ -19,7 +19,6 @@ import org.slf4j.LoggerFactory
 
 private val logger: Logger = LoggerFactory.getLogger("GradumServer")
 
-// Liveness route that stays reachable without a token.
 private const val HEALTH_PATH: String = "/health"
 
 typealias GradumServer = EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>
@@ -57,11 +56,15 @@ fun Application.module(
 
   installRequestGuard(serverConfiguration)
 
-  registerAllRoutes(
-    pairingState = pairingState,
+  val core = ServerCore(
     serverConfiguration = serverConfiguration,
+    pairingState = pairingState,
     pendingQuestions = pendingQuestions,
   )
+  registerCoreRoutes(core)
+  for (install in clientExtensions) {
+    install(core)
+  }
   val skills = SkillRegistry.getAllSkills().sortedBy { it.skillName }
   if (skills.isNotEmpty()) {
     logger.info("Available skills: ${skills.count()}")
@@ -94,8 +97,6 @@ private fun Application.installRequestGuard(serverConfiguration: ServerConfigura
     if (requestPath == HEALTH_PATH) return@intercept
     if (requestPath == ServerAuth.PAIR_PATH) return@intercept
 
-    // GET requests under a host-claimed UI page prefix skip the bearer guard:
-    // the page routes themselves decide token / session ticket / reader mode.
     if (call.request.httpMethod == HttpMethod.Get &&
       serverConfiguration.uiPagePrefixes.any { prefix ->
         requestPath == prefix || requestPath.startsWith("$prefix/")

@@ -147,9 +147,9 @@ export const icons = {
 
   // Slot toggles, all from expui/actions/editorPreview{,Vertical}.svg
   // (Apache 2.0, Copyright 2000-2023 JetBrains s.r.o. and contributors):
-  // left and right are the horizontal mark and its mirrored twin, the centre
+  // left and right are the horizontal mark and its mirrored twin, the center
   // toggle is the vertical one with the pane resting along the bottom.
-  // Platform grey rewritten to currentColor.
+  // Platform gray rewritten to currentColor.
   panelLeft: '<rect x="10" y="3" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'
     + '<rect x="10" y="6" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'
     + '<rect x="10" y="9" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'
@@ -201,7 +201,7 @@ export const icons = {
     + ' stroke="none" style="fill:var(--icon-kotlin-body)"/>',
 
   // expui/general/copy.svg and copy_dark.svg, AllIconsKeys.Actions.Copy. The two
-  // variants share one 16x16 drawing and differ only in ink, so both greys fold
+  // variants share one 16x16 drawing and differ only in ink, so both grays fold
   // onto currentColor and the frame keeps the platform's 1px stroke width. Apache
   // 2.0, Copyright 2000-2023 JetBrains s.r.o. and contributors.
   copy: '<rect x="2.5" y="3.5" width="9" height="10" rx="1.5" fill="none"'
@@ -278,11 +278,12 @@ export const icons = {
     + 'V3.86667C2 3.32624 2.3956 3 2.75 3H6.03823L7.80265 4.71673Z" fill="currentColor" stroke="none"/>',
 
   // expui CSS file mark, css.svg and css_dark.svg. Both are the same 16x16
-  // drawing and differ only in the plate's blue, which folds onto --accent;
-  // the lettering keeps the source's white. Apache 2.0, Copyright 2000-2024
+  // drawing; the plate's blue is written down, not folded onto --accent, so a
+  // file mark stays the same color when the theme color changes. The lettering
+  // keeps the source's white. Apache 2.0, Copyright 2000-2024
   // JetBrains s.r.o. and contributors.
   css: '<path d="M7.99237 15L2.94069 13.6005L1.81494 1H14.1849L13.058 13.5985L7.99237 15Z"'
-    + ' style="fill:var(--accent)" stroke="none"/>'
+    + ' fill="#3574f0" stroke="none"/>'
     + '<path d="M4.25747 5.1211L4.1167 3.57568H11.8739L11.5943 6.70361L11.5565 7.1186'
     + 'L11.1693 11.4482L7.99978 12.3249L7.99266 12.327L4.82048 11.4482L4.60352 9.02173H6.15807'
     + 'L6.26832 10.2543L7.993 10.719L7.99463 10.7186L9.7218 10.2533L9.90155 8.249L4.53431 8.249'
@@ -404,18 +405,19 @@ export const icons = {
     + ' 12.0445 11.57L12.0145 9.77751Z"'
     + ' style="fill:var(--icon-kotlin-body)" stroke="none"/>',
 
-  // expui/fileTypes/markdown.svg and markdown_dark.svg. Both blue variants fold
-  // onto --accent. Apache 2.0, Copyright 2000-2022 JetBrains s.r.o. and
-  // contributors.
+  // expui/fileTypes/markdown.svg and markdown_dark.svg. The blue is written
+  // down, not folded onto --accent, so a file mark stays the same color when
+  // the theme color changes. Apache 2.0, Copyright 2000-2022 JetBrains s.r.o.
+  // and contributors.
   markdown: '<path fill-rule="evenodd" clip-rule="evenodd"'
     + ' d="M12.5929 9.9438L12.5929 4.70001L13.7929 4.70002L13.7929 9.94379'
     + 'L15.0763 8.66037L15.9248 9.5089L13.1929 12.2409L10.4609 9.5089'
-    + 'L11.3095 8.66037L12.5929 9.9438Z" style="fill:var(--accent)" stroke="none"/>'
+    + 'L11.3095 8.66037L12.5929 9.9438Z" fill="#3574f0" stroke="none"/>'
     + '<path d="M0.5 4.70001H2.94558L4.65385 9.14463L4.76288 9.60155'
     + 'L4.85635 9.14463L6.51269 4.70001H8.98423V11.9692H7.14096V7.59732'
     + 'L7.17212 7.12482L5.34442 11.9692H4.08269L2.31212 7.17155'
     + 'L2.34327 7.59732V11.9692H0.5V4.70001Z"'
-    + ' style="fill:var(--accent)" stroke="none"/>',
+    + ' fill="#3574f0" stroke="none"/>',
 
   // expui/fileTypes/image.svg and image_dark.svg. The plate and ink fold onto
   // --icon-node-type-bg / --icon-node-type-ink; strokes keep the platform's

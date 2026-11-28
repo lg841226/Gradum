@@ -1,10 +1,6 @@
-// One table for the editor state: what a field starts as, and how a value that
-// comes back from the saved layout is checked. main.js builds the initial store
-// from it, core/persistence.js validates the saved copy against it, so adding a
-// state means one entry here instead of three files.
-
 import {clampShare} from "./layout.js";
 import {CODE_FONT_FAMILIES, defaultFontFamily} from "./fonts.js";
+import {ACCENTS, DEFAULT_ACCENT} from "./theme.js";
 import {SLOT_VIEW_NAMES} from "../features/slots.js";
 
 const VIEWS = ["explorer", "problems", "output", "editor", "all", "session"];
@@ -33,6 +29,8 @@ export const STATE_SCHEMA = {
   startupView: {default: "last", layout: {type: "string", enum: STARTUP_VIEWS}},
   restoreFile: {default: true, layout: {type: "boolean"}},
   performanceMode: {default: false, layout: {type: "boolean"}},
+  glowEnabled: {default: true, layout: {type: "boolean"}},
+  accentColor: {default: DEFAULT_ACCENT, layout: {type: "string", enum: ACCENTS.map((accent) => accent.id)}},
   rememberSize: {default: true, layout: {type: "boolean"}},
   settingsX: {default: null, layout: {type: "number", clamp: (value) => Math.max(0, value)}},
   settingsY: {default: null, layout: {type: "number", clamp: (value) => Math.max(0, value)}},

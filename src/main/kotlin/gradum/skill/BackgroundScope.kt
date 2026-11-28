@@ -23,11 +23,6 @@ private val backgroundHttpClient: HttpClient = HttpClient {
   }
 }
 
-/**
- * Handle to a background task submitted via [BackgroundScope]. The [taskId]
- * is available immediately after submission; [await] blocks until the task
- * reaches a terminal state.
- */
 class BackgroundHandle(
   val taskId: String,
   val sessionId: String,
@@ -75,7 +70,6 @@ class BackgroundHandle(
   }
 }
 
-/** Terminal outcome DTO returned by [BackgroundHandle.await]. */
 data class JobOutcomeDto(
   val taskId: String,
   val status: String,
@@ -84,10 +78,6 @@ data class JobOutcomeDto(
   val durationMs: Long,
 )
 
-/**
- * DSL scope for submitting background tasks. Configure via property assignment,
- * then the task is submitted when the lambda returns.
- */
 class BackgroundScope internal constructor(
   private val sessionId: String,
   private val projectRoot: String,
@@ -134,20 +124,15 @@ class BackgroundScope internal constructor(
   }
 }
 
-/**
- * Extension function on [SkillContext] to submit a background task via the
- * server's HTTP API. This keeps skill behavior consistent between built-in
- * and external skills: both go through the same HTTP endpoint.
- */
 fun SkillContext.background(block: BackgroundScope.() -> Unit): BackgroundHandle {
   val serverUrl = this.serverUrl
     ?: throw IllegalStateException("Background tasks require a server URL; not available in this context")
 
   val scope = BackgroundScope(
-    sessionId = this.agentConfiguration?.sessionId ?: "unknown",
-    projectRoot = this.projectRoot,
     baseUrl = serverUrl,
     apiKey = this.serverApiKey,
+    projectRoot = this.projectRoot,
+    sessionId = this.agentConfiguration?.sessionId ?: "unknown",
   )
   scope.block()
   return scope.submit()

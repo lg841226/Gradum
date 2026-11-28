@@ -12,10 +12,7 @@
     --bg-menu: color-mix(in srgb, var(--bg-raised) 62%, transparent);
     --switch-thumb: #dfe1e5;
 
-    /* Interface scale. Every size below is written as calc(base * these
-       ratios), so the whole workspace can grow or shrink without switching to
-       another unit system. features/settings.js writes the three ratios from
-       the saved state; their defaults reproduce the original pixel values. */
+    /* Interface scale */
     --ui-scale: 1;
     --ui-font-ratio: 1;
     --code-font-ratio: 1;
@@ -37,10 +34,10 @@
 
     /* Accent */
     --accent: #3574f0;
-    --accent-hover: #3d7ef5;
-    --accent-pressed: #2b65d9;
-    --accent-outline: #4b6eaf;
-    --accent-selection: #273355;
+    --accent-hover: color-mix(in srgb, var(--accent) 88%, white);
+    --accent-pressed: color-mix(in srgb, var(--accent) 85%, black);
+    --accent-outline: color-mix(in srgb, var(--accent) 55%, var(--bg-raised));
+    --accent-selection: color-mix(in srgb, var(--accent) 22%, var(--bg-canvas));
     --match-bg: color-mix(in srgb, var(--accent) 30%, transparent);
     --match-border: color-mix(in srgb, var(--accent) 65%, transparent);
 
@@ -58,9 +55,7 @@
     --syn-function: #56a8f5;
     --syn-annotation: #b3ae60;
 
-    /* Brand mark. The Kotlin icon is a filled sprite (expui/kotlin_dark.svg)
-       rather than a currentColor glyph, so its two stops live here and flip
-       with the theme like every other colour. */
+    /* Brand and completion marks */
     --icon-kotlin-body: #a571e6;
     --icon-node-val-bg: #2f2936;
     --icon-node-fun-bg: #402929;
@@ -123,16 +118,10 @@
     --settings-width: calc(760px * var(--ui-scale));
     --settings-height: calc(560px * var(--ui-scale));
     --settings-nav-width: calc(208px * var(--ui-scale));
-    /* The floating settings island may be resized down to the nav column plus
-       one readable row column, and no further. */
     --settings-min-width: calc(var(--settings-nav-width) + 370px * var(--ui-scale) + 2 * var(--space-4) + 2 * var(--space-3) + var(--space-2));
     --settings-min-height: calc(320px * var(--ui-scale));
-    /* The island stops growing at two comfortable content columns beside the
-       nav (2 x 360px), so resizing never turns it into a full-screen sheet. */
     --settings-max-width: calc(var(--settings-nav-width) + 720px * var(--ui-scale));
     --settings-max-height: calc(720px * var(--ui-scale));
-    /* Icons-only nav: one 16px icon and 8px padding on each side for the row,
-       plus the nav's own 8px padding on each side. */
     --settings-nav-collapsed: calc(var(--space-4) + 4 * var(--space-2));
     --switch-width: calc(34px * var(--ui-scale));
     --switch-height: calc(18px * var(--ui-scale));
@@ -141,33 +130,23 @@
     --menu-entry-width: 12em;
     --tooltip-origin: bottom;
 
-    /* Z layers: the only values allowed to compete at the viewport root.
-       Anything that lives inside a component's own stacking context keeps
-       plain small numbers; never hardcode a root-level z-index. */
+    /* Z layers */
     --z-window: 20;
-    /* slot popups in narrow/touch layout */
     --z-float: 30;
-    /* dropdowns, select portals, folded menubar nav: above every panel */
     --z-popup: 40;
     --z-notification: 50;
     --z-tooltip: 60;
-    /* unlock backdrop: the one thing that is always on top */
     --z-modal: 70;
 
-    /* Floating panels (touch layout): the dragged position and size of the
-       slot panels, written from script at runtime. */
+    /* Floating panels (touch layout) */
     --float-x: 12px;
     --float-y: 64px;
     --float-w: min(320px, calc(100vw - 24px));
     --float-h: min(46vh, 420px);
 }
 
-/* Light theme. The editor root carries data-theme="light" when the user picks
-   Light; the dark values above remain the fallback for a canvas with no theme
-   attribute (and for data-theme="dark"). Only colour tokens change here, so
-   radii, spacing, type and structure stay shared between the two palettes. */
+/* Light theme */
 .canvas[data-theme="light"] {
-    /* Surfaces invert: a grey backdrop with white panels. */
     --bg-popup: #ffffff;
     --bg-canvas: #f2f3f5;
     --bg-raised: #e4e6ea;
@@ -191,17 +170,17 @@
 
     /* Accent */
     --accent: #3574f0;
-    --accent-hover: #2b65d9;
-    --accent-pressed: #2456bd;
-    --accent-selection: #d6e2fb;
-    --accent-outline: #93b4ef;
+    --accent-hover: color-mix(in srgb, var(--accent) 85%, black);
+    --accent-pressed: color-mix(in srgb, var(--accent) 72%, black);
+    --accent-selection: color-mix(in srgb, var(--accent) 16%, white);
+    --accent-outline: color-mix(in srgb, var(--accent) 55%, white);
 
     /* Semantic */
     --ok: #2e7d32;
     --error: #c0392b;
     --warning: #b07d0a;
 
-    /* Syntax: the IntelliJ Light scheme. */
+    /* Syntax */
     --syn-type: #808000;
     --syn-number: #1750eb;
     --syn-string: #067d17;
@@ -210,11 +189,9 @@
     --syn-function: #00627a;
     --syn-annotation: #808000;
 
-    /* Kotlin file mark: the platform's light variant (expui/kotlin.svg). */
+    /* Brand and completion marks */
     --icon-kotlin-body: #834df0;
     --icon-kotlin-wedge: #faf5ff;
-
-    /* Completion kind marks: the platform's light variants (expui/nodes/*.svg). */
     --icon-node-val-bg: #faf5ff;
     --icon-node-fun-bg: #fff7f7;
     --icon-node-val-ink: #834df0;

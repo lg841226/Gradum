@@ -1,6 +1,5 @@
 package gradum.skill
 
-/** Source language of a dynamically generated text (the server only sends the tag, never localized copy). */
 enum class Lang(val wire: String) {
   EN("en");
 
@@ -10,18 +9,6 @@ enum class Lang(val wire: String) {
   }
 }
 
-/**
- * A text value the server wants displayed to the user, abstracted for i18n.
- *
- * wireKind is the stable machine tag that the plugin dispatches on: `key`
- * vs `raw`, and toWire() serializes to the wire payload
- * (JsonUtil.encodeMap-compatible).
- *
- * Key references an i18n bundle entry (`xxx.xxx.xxx=copy`): the server emits
- * bundleKey plus interpolation args, and the plugin resolves the copy. Raw
- * is model-generated (or server-assembled) text with an explicit sourceLang
- * tag so a translating IDE knows what language it is in.
- */
 sealed interface L10nText {
 
   val wireKind: String
@@ -53,10 +40,6 @@ sealed interface L10nText {
   }
 }
 
-/**
- * Factory for building [L10nText] values inside an ask builder block,
- * exposed as `l10n` so the DSL reads `l10n.key(...)` or `l10n.raw(...)`.
- */
 object L10n {
   fun key(bundleKey: String, vararg args: String): L10nText =
     L10nText.Key(bundleKey, args.toList())
@@ -65,13 +48,6 @@ object L10n {
     L10nText.Raw(text, source)
 }
 
-/**
- * Choice option primitives for the ask channel.
- *
- * Meaning holds the stable semantic code for a choice option: the wire
- * carries the semantic wire code, NOT display copy, and the plugin maps
- * semantics (e.g. `ALLOW_ONCE`) to its own localized button label.
- */
 object Choice {
 
   enum class Meaning(val wire: String) {
@@ -81,16 +57,6 @@ object Choice {
   }
 }
 
-/**
- * The outcome of an [AskScope.askInteraction], returned once the user answers.
- *
- * Case reports that the user picked a choice option: id is the raw semantic
- * code that came back on the wire (e.g. `reject`), meaning is the
- * authoritative, card-scoped resolution of it: callers switch on meaning,
- * so they never branch on string codes. Text reports that the user submitted
- * free text (`.input` flavor) via value, and Canceled reports that the user
- * dismissed the ask card without choosing.
- */
 sealed interface AskResult {
 
   data class Case(

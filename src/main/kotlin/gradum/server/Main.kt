@@ -78,10 +78,11 @@ private fun initRuntime(): StartupRuntime {
     uiDirectory.mkdirs()
   }
   WorkspaceHost.workspace = Workspace(
-    listOf(
+    roots = listOf(
       WorkspaceRoot(SKILLS_ROOT, skillScanner.skillsDirectory),
       WorkspaceRoot(UI_ROOT, uiDirectory),
-    )
+    ),
+    virtualFiles = mapOf("$UI_ROOT/theme.css" to UI_THEME_TEMPLATE),
   )
 
   val resolvedApiKey: String? =

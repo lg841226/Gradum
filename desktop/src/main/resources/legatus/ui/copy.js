@@ -235,6 +235,10 @@ export const copy = {
       scaleDetail: "Scales spacing, text and panels together.",
       interfaceFont: "Interface font size",
       interfaceFontDetail: "Menus, panels and dialogs.",
+      accentColor: "Theme color",
+      accentColorDetail: "Accent shared by buttons, selection, matches and the glow.",
+      backgroundGlow: "Background glow",
+      backgroundGlowDetail: "Soft colored halo behind the panels.",
       behaviorGroup: "Behavior",
       performanceMode: "Performance mode",
       performanceModeDetail: "Stops entrance animations, transitions and fades.",
@@ -330,6 +334,19 @@ export const copy = {
       ),
 
     saved: (name, ms) => `Saved ${name} in ${ms} ms.`,
+
+    applying: (name, {lines, bytes}) =>
+      (
+        `Applying ${name}: writing editor buffer to ~/.gradum/${name} ` +
+        `(${lines} ${plural(lines, "line")}, ${formatBytes(bytes)}), ` +
+        `then reloading every ui stylesheet so the workspace restyles live.`
+      ),
+
+    applied: (name, ms) =>
+      (
+        `Apply completed in ${ms} ms: ${name} was written, and the reloaded ` +
+        `stylesheet is active right now, so the workspace is restyled without a restart.`
+      ),
 
     buildUnsupported: (name) =>
       `Build only applies to skill sources under skills/, not ${name}.`,

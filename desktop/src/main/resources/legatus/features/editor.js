@@ -5,18 +5,8 @@ import {onDragSettle} from "./splitter.js";
 import {createSplitLayout} from "./splitLayout.js";
 import {createCodePane} from "./pane.js";
 
-// Compiler output caps the diagnostics it prints inline; anything past this
-// count lives in the Problems panel, which lists them all.
 const MAX_LOG_PROBLEMS = 6;
 
-// The editor island: it owns the two code surfaces with their syntax overlays,
-// the problem counts and the run command. The surface is two panes over one
-// buffer: the right pane stays mounted and is folded away by CSS until the split
-// is switched on, so the pane list is fixed at two. Each pane carries its own
-// tab strip, so nothing sits above the panes at the panel level.
-//
-// File I/O and the identity of the active document come from the host: this
-// island never learns where a buffer came from or how a build reaches a server.
 export function mountEditor(store, {dockRow, dockMain, showPanel, documents, getActiveDoc, runCommand}) {
   const panel = createPanel();
   panel.classList.add("editor");
@@ -93,6 +83,7 @@ export function mountEditor(store, {dockRow, dockMain, showPanel, documents, get
 
     const name = doc.name;
     const isSkill = name.startsWith("skills/");
+    const isCss = /\.css$/i.test(name);
     const shortName = isSkill ? name.slice("skills/".length) : name;
     const text = doc.source;
     const lines = text.split("\n").length;
@@ -101,7 +92,11 @@ export function mountEditor(store, {dockRow, dockMain, showPanel, documents, get
     store.setState({busy: true, busyTask: "run"});
     showPanel?.("output");
     logLine(
-      isSkill ? copy.log.deploying(shortName, {lines, bytes}) : copy.log.saving(name, {lines, bytes}),
+      isSkill
+        ? copy.log.deploying(shortName, {lines, bytes})
+        : isCss
+          ? copy.log.applying(name, {lines, bytes})
+          : copy.log.saving(name, {lines, bytes}),
       "busy",
     );
 
@@ -129,7 +124,7 @@ export function mountEditor(store, {dockRow, dockMain, showPanel, documents, get
           dirty: false,
           diagnostics: [],
         });
-        logLine(copy.log.saved(name, ms), "ok");
+        logLine(isCss ? copy.log.applied(name, ms) : copy.log.saved(name, ms), "ok");
         runCommand("refresh-files");
         return;
       }

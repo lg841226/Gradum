@@ -97,7 +97,9 @@ export function mountMenubar(store, {
   actions.className = "run-widget-actions";
   actions.append(buildButton, runButton);
 
-  widget.append(createIcon({name: "kotlin"}), widgetName, actions);
+  let widgetIconName = "kotlin";
+  let widgetIcon = createIcon({name: widgetIconName});
+  widget.append(widgetIcon, widgetName, actions);
 
   const agentWidget = document.createElement("div");
   agentWidget.className = "run-widget agent-widget";
@@ -203,10 +205,6 @@ export function mountMenubar(store, {
   }
 
   function layout() {
-    // The entries' room is whatever the left track got. The track is an equal
-    // share of the space either side of the widget: it does not depend on the
-    // entries' own widths: so this is stable and the fold cannot oscillate.
-    // Entries hidden by the mode switch cost nothing and never fold.
     const room = leftGroup.clientWidth;
     let used = 0;
     let folding = false;
@@ -277,9 +275,17 @@ export function mountMenubar(store, {
     }
 
     const activeName = state.docs.find((doc) => doc.id === state.activeId)?.name ?? "";
-    const label = activeName ? displayName(activeName) : copy.status.noSkill;
+    const label = activeName ? widgetLabel(activeName) : copy.status.noSkill;
     if (widgetName.textContent !== label) {
       widgetName.textContent = label;
+    }
+
+    const iconName = /\.css$/i.test(activeName) ? "css" : "kotlin";
+    if (iconName !== widgetIconName) {
+      widgetIconName = iconName;
+      const fresh = createIcon({name: iconName});
+      widgetIcon.replaceWith(fresh);
+      widgetIcon = fresh;
     }
 
     const activeTask = state.busy ? state.busyTask : null;
@@ -364,9 +370,6 @@ function setToggle(button, pressed, tooltip) {
   }
 }
 
-// The label's mnemonic letter carries the underline, the way a desktop menu
-// marks its access key. The character stays plain text inside the span, so the
-// width the fold measures does not change.
 function underlineMnemonic(button, index) {
   const span = button.querySelector("span");
   const text = span.textContent;
@@ -377,18 +380,20 @@ function underlineMnemonic(button, index) {
   span.replaceChildren(text.slice(0, index), mark, text.slice(index + 1));
 }
 
-// The agent widget names the repository the session runs against, so only the
-// root's last segment shows: "/Users/me/Gradum" reads as "Gradum".
 function basename(path) {
   return path.split("/").filter(Boolean).pop() ?? path;
 }
 
-// "HelloSkill.kt" reads as "Hello" in the widget: the file icon already says it
-// is a skill file, so the tag and the extension are noise. The tag is stripped
-// wherever it ends a word, so "NewSkill1" becomes "New1" and any casing counts,
-// while a name like "Skillful" is left alone.
 const SKILL_TAG = /skill(?=\d|\W|$)/gi;
 
 function displayName(name) {
   return basename(name).replace(/\.[^.]+$/, "").replace(SKILL_TAG, "");
+}
+
+function widgetLabel(name) {
+  const base = displayName(name);
+  if (/\.css$/i.test(name)) {
+    return `${base.charAt(0).toUpperCase()}${base.slice(1)} Stylesheet`;
+  }
+  return base;
 }

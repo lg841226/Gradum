@@ -144,10 +144,13 @@ internal object ObjCRuntime {
     if (string == MemorySegment.NULL) return ""
     val chars = send0(string, "UTF8String").reinterpret(Long.MAX_VALUE)
     if (chars == MemorySegment.NULL) return ""
+
     var length = 0
     while (chars.get(JAVA_BYTE, length.toLong()) != 0.toByte()) length++
+
     val bytes = ByteArray(length)
     for (index in 0 until length) bytes[index] = chars.get(JAVA_BYTE, index.toLong())
+
     return String(bytes, Charsets.UTF_8)
   }
 
@@ -163,7 +166,7 @@ internal object ObjCRuntime {
   internal inline fun guard(block: () -> Any?): Any? =
     try {
       block()
-    } catch (error: Throwable) {
-      throw RuntimeException("native call failed", error)
+    } catch (throwable: Throwable) {
+      throw RuntimeException("native call failed", throwable)
     }
 }

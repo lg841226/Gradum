@@ -22,6 +22,10 @@
         1fr var(--island-gap) var(--statusbar-height);
 }
 
+.canvas[data-glow="off"] {
+    background: var(--bg-canvas);
+}
+
 .dock {
     grid-row: 3;
     min-height: 0;
@@ -938,20 +942,20 @@ body.is-dragging .assistant .chat-pane {
     left: 0;
     z-index: 6;
     position: absolute;
-    color: var(--text);
-    min-width: calc(220px * var(--ui-scale));
-    max-width: calc(420px * var(--ui-scale));
-    padding: calc(6px * var(--ui-scale)) 0;
-    background: color-mix(in srgb, var(--bg-popup) 65%, transparent);
-    backdrop-filter: blur(var(--blur-popup));
-    -webkit-backdrop-filter: blur(var(--blur-popup));
-    font-size: var(--font-size-code);
-    font-family: var(--font-code), ui-monospace;
-    box-shadow: var(--shadow-popup);
-    border-radius: var(--radius-island);
-    border: 1px solid var(--border);
     width: max-content;
     will-change: transform;
+    color: var(--text);
+    box-shadow: var(--shadow-popup);
+    border: 1px solid var(--border);
+    font-size: var(--font-size-code);
+    border-radius: var(--radius-island);
+    padding: calc(6px * var(--ui-scale)) 0;
+    min-width: calc(220px * var(--ui-scale));
+    max-width: calc(420px * var(--ui-scale));
+    backdrop-filter: blur(var(--blur-popup));
+    font-family: var(--font-code), ui-monospace;
+    -webkit-backdrop-filter: blur(var(--blur-popup));
+    background: color-mix(in srgb, var(--bg-popup) 65%, transparent);
     animation: completion-fade var(--motion-fast) var(--ease-standard);
 }
 

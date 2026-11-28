@@ -4,6 +4,7 @@ import {createSegmented, setSegmentedValue} from "../ui/components/segmented.js"
 import {createSelect} from "../ui/components/select.js";
 import {createSwitch, setSwitchValue} from "../ui/components/switch.js";
 import {copy} from "../ui/copy.js";
+import {ACCENTS, DEFAULT_ACCENT} from "../core/theme.js";
 import {applyCodeFontFamily, CODE_FONT_FAMILIES, defaultFontFamily, remeasureAfterFonts,} from "../core/fonts.js";
 
 const SCALES = [0.9, 1, 1.1, 1.25];
@@ -68,8 +69,6 @@ export function mountSettings(store, {canvas, theme}) {
   header.append(back, heading, collapse);
   main.append(header, body);
 
-  // ---- preference controls ---------------------------------------------
-
   const scaleSelect = createSelect({
     label: constraints.appearance.scale,
     options: SCALES.map((value) => ({
@@ -105,8 +104,6 @@ export function mountSettings(store, {canvas, theme}) {
 
   const codeFamilyPicker = createSelect({
     label: constraints.editor.codeFontFamily,
-    // No availability graying: local font probing is unreliable in WKWebView,
-    // and a wrong gray is worse than picking a font that silently falls back.
     options: CODE_FONT_FAMILIES.map((family) => ({
       value: family,
       label: family,
@@ -138,8 +135,23 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => store.setState({codeLigatures: value}),
   });
 
+  const accentSelect = createSelect({
+    label: constraints.appearance.accentColor,
+    options: ACCENTS.map(({id, label}) => ({value: id, label})),
+    value: store.getState().accentColor ?? DEFAULT_ACCENT,
+    portal: canvas,
+    onChange: (value) => store.setState({accentColor: value}),
+  });
+
+  const glowSwitch = createSwitch({
+    label: constraints.appearance.backgroundGlow,
+    checked: store.getState().glowEnabled !== false,
+    onChange: (value) => store.setState({glowEnabled: value}),
+  });
+
   const selects = [
     scaleSelect,
+    accentSelect,
     uiFontSelect,
     codeFontSelect,
     codeFamilyPicker,
@@ -221,8 +233,10 @@ export function mountSettings(store, {canvas, theme}) {
     ]),
     createCard(constraints.appearance.interfaceGroup, [
       createRow(constraints.appearance.theme, "", themeGroup),
+      createRow(constraints.appearance.accentColor, constraints.appearance.accentColorDetail, accentSelect.element),
       createRow(constraints.appearance.scale, constraints.appearance.scaleDetail, scaleSelect.element),
       createRow(constraints.appearance.interfaceFont, constraints.appearance.interfaceFontDetail, uiFontSelect.element),
+      createRow(constraints.appearance.backgroundGlow, constraints.appearance.backgroundGlowDetail, glowSwitch),
     ]),
     createCard(constraints.appearance.behaviorGroup, [
       createRow(constraints.appearance.performanceMode, constraints.appearance.performanceModeDetail, performanceSwitch),
@@ -280,8 +294,6 @@ export function mountSettings(store, {canvas, theme}) {
       createRow(constraints.editor.highlightCurrentLine, constraints.editor.highlightCurrentLineDetail, activeLineSwitch),
     ]),
   );
-
-  // ---- About ------------------------------------------------------------
 
   const about = document.createElement("div");
   about.className = "settings-category";
@@ -399,10 +411,6 @@ export function mountSettings(store, {canvas, theme}) {
     syncScrollMask();
   }
 
-  // ---- scale -----------------------------------------------------------
-
-  // Performance mode rides on the canvas, where the CSS reduced-motion rules
-  // look for it; applying it in sync makes the switch take effect at once.
   let appliedMotion = null;
 
   const applyMotion = (state) => {
@@ -415,6 +423,36 @@ export function mountSettings(store, {canvas, theme}) {
       canvas.dataset.motion = "off";
     } else {
       delete canvas.dataset.motion;
+    }
+  };
+
+  let appliedAccent = null;
+
+  const applyAccent = (state) => {
+    const accent = ACCENTS.find((entry) => entry.id === state.accentColor) ?? ACCENTS[0];
+    if (accent.id === appliedAccent) {
+      return;
+    }
+    appliedAccent = accent.id;
+    if (accent.id === DEFAULT_ACCENT) {
+      canvas.style.removeProperty("--accent");
+    } else {
+      canvas.style.setProperty("--accent", accent.value);
+    }
+  };
+
+  let appliedGlow = null;
+
+  const applyGlow = (state) => {
+    const off = state.glowEnabled === false;
+    if (off === appliedGlow) {
+      return;
+    }
+    appliedGlow = off;
+    if (off) {
+      canvas.dataset.glow = "off";
+    } else {
+      delete canvas.dataset.glow;
     }
   };
 
@@ -447,14 +485,10 @@ export function mountSettings(store, {canvas, theme}) {
     canvas.style.setProperty("--tab-width", String(state.tabWidth ?? 4));
 
     if (!booting) {
-      // The panes cache their line metrics and the menu bar caches its entry
-      // widths. Both recompute on the resize the editor already listens for.
       window.dispatchEvent(new Event("resize"));
     }
   };
 
-  // Turning ligatures off changes how wide the glyphs lay out, so the drawn
-  // caret, the selection bands and the minimap all have to re-read the screen.
   let appliedLigatures = null;
 
   const applyLigatures = (state) => {
@@ -489,14 +523,9 @@ export function mountSettings(store, {canvas, theme}) {
     }
   };
 
-  // The nav folds to icons only. The category names then move into the
-  // delegated tooltip: the label text is gone, and the native title would wait
-  // a second and ignore the theme.
   let navCollapsed = null;
 
   const applyNavCollapsed = (state) => {
-    // The full-screen form always keeps the icon rail, whatever the desktop
-    // toggle was last set to; the saved choice is only read back on wide view.
     const collapsed = compactQuery.matches || state.settingsNavCollapsed === true;
     if (collapsed === navCollapsed) {
       return;
@@ -537,6 +566,8 @@ export function mountSettings(store, {canvas, theme}) {
     applyScale(state);
     applyLigatures(state);
     applyMotion(state);
+    applyAccent(state);
+    applyGlow(state);
     applyNavCollapsed(state);
 
     scaleSelect.setValue(state.uiScale ?? 1);
@@ -544,6 +575,8 @@ export function mountSettings(store, {canvas, theme}) {
     codeFontSelect.setValue(state.codeFontSize ?? CODE_FONT_BASE);
     lineHeightSelect.setValue(state.codeLineHeight ?? 1.5);
     syncCodeFamily(state);
+    accentSelect.setValue(state.accentColor ?? DEFAULT_ACCENT);
+    setSwitchValue(glowSwitch, state.glowEnabled !== false);
     refreshSegmented();
     setSwitchValue(restoreFileSwitch, state.restoreFile !== false);
     setSwitchValue(performanceSwitch, state.performanceMode === true);
@@ -801,8 +834,6 @@ export function mountSettings(store, {canvas, theme}) {
     resize.addEventListener("pointercancel", finish);
   });
 
-  // ---- collapse / restore ----------------------------------------------
-
   const hide = () => {
     endDrag?.();
     endResize?.();
@@ -830,10 +861,6 @@ export function mountSettings(store, {canvas, theme}) {
     }
   };
 
-  // The island's own size follows --ui-scale and the room follows the
-  // viewport; re-apply both limits so a scaled or shrunken window stays inside
-  // the canvas. No setState here: this runs synchronously inside the store
-  // notification that applyScale triggers.
   window.addEventListener("resize", () => {
     if (win.hidden || dragging || resizing) {
       return;
@@ -844,9 +871,6 @@ export function mountSettings(store, {canvas, theme}) {
     syncScrollMask();
   });
 
-  // Crossing the breakpoint swaps the two forms live: the icon rail appears,
-  // geometry is dropped (full screen) or restored (floating island), and any
-  // gesture in flight is settled first so a drag cannot follow the old form.
   const onCompactChange = () => {
     if (dragging) {
       endDrag?.();
@@ -865,7 +889,6 @@ export function mountSettings(store, {canvas, theme}) {
   if (compactQuery.addEventListener) {
     compactQuery.addEventListener("change", onCompactChange);
   } else {
-    // Safari before 14 only exposes the legacy listener.
     compactQuery.addListener?.(onCompactChange);
   }
 

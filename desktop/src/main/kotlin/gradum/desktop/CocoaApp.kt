@@ -214,14 +214,21 @@ internal class CocoaApp(private val config: DesktopWindowConfig) {
       lookup.findStatic(NativeCallbacks::class.java, "didFinishNavigation", callbackType), callbackSignature
     )
 
+    val errorCallbackType = MethodType.methodType(
+      Void.TYPE,
+      MemorySegment::class.java, MemorySegment::class.java, MemorySegment::class.java,
+      MemorySegment::class.java, MemorySegment::class.java
+    )
+    val errorCallbackSignature = FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS, ADDRESS, ADDRESS)
+
     ObjCRuntime.addImp(
       delegateClass, "webView:didFailProvisionalNavigation:withError:", "v@:@@@",
-      lookup.findStatic(NativeCallbacks::class.java, "didFailNavigation", callbackType), callbackSignature
+      lookup.findStatic(NativeCallbacks::class.java, "didFailNavigation", errorCallbackType), errorCallbackSignature
     )
 
     ObjCRuntime.addImp(
       delegateClass, "webView:didFailNavigation:withError:", "v@:@@@",
-      lookup.findStatic(NativeCallbacks::class.java, "didFailNavigation", callbackType), callbackSignature
+      lookup.findStatic(NativeCallbacks::class.java, "didFailNavigation", errorCallbackType), errorCallbackSignature
     )
 
     ObjCRuntime.finishClass(delegateClass)
@@ -343,10 +350,11 @@ internal object NativeCallbacks {
   @JvmStatic
   @Suppress("unused_parameter")
   fun didFailNavigation(
-    cmd: MemorySegment,
     self: MemorySegment,
-    error: MemorySegment,
+    cmd: MemorySegment,
     webView: MemorySegment,
+    navigation: MemorySegment,
+    error: MemorySegment,
   ) {
     System.err.println(
       "Gradum desktop: page load failed: " +

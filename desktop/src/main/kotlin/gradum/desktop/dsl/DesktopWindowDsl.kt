@@ -33,12 +33,12 @@ class DesktopWindowBuilder internal constructor(private val url: String) {
   private var trafficLightOffsetY: Double = 0.0
   private val menus: MutableList<DesktopMenuSpec> = mutableListOf()
 
-  fun size(width: Int, height: Int) {
+  fun windowSize(width: Int, height: Int) {
     contentWidth = width.toDouble()
     contentHeight = height.toDouble()
   }
 
-  fun title(text: String) {
+  fun windowTitle(text: String) {
     windowTitle = text
   }
 
