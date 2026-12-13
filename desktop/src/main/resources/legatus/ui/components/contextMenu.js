@@ -1,12 +1,5 @@
 import {createIcon} from "./icon.js";
 
-// A cursor-anchored popup menu, portalled to the document and reused as a
-// single open instance. It borrows the dropdown's surface (.context-menu mirrors
-// the .select-menu look) and the same edge-aware placement, but opens wherever
-// the pointer asked instead of under a trigger.
-//
-// An item is either {label, icon, enabled, onSelect} or {separator: true}.
-// Disabled items read as inert and are skipped by the keyboard walk.
 let layer = null;
 let detach = null;
 
@@ -36,8 +29,6 @@ function buildItem(item) {
   row.className = "context-menu-item";
   row.setAttribute("role", "menuitem");
 
-  // A fixed leading gutter keeps every label aligned whether or not the item
-  // carries a glyph, so the icon-less close rows line up with Rename/Copy.
   const glyph = document.createElement("span");
   glyph.className = "context-menu-glyph";
   if (item.icon) {
@@ -88,16 +79,10 @@ export function openContextMenu({x, y, items, portal}) {
     menu.appendChild(row);
   }
 
-  // The design tokens live on .canvas, not :root, so the menu must be portalled
-  // inside it to inherit colours, radii and shadows; appending to <body> would
-  // leave every var() unresolved and render the rows as unstyled black text.
   const host = portal ?? document.querySelector(".canvas") ?? document.body;
   host.appendChild(menu);
   layer = menu;
 
-  // Place against the cursor, then flip and clamp so the menu stays inside the
-  // host: it opens down-right of the pointer and pulls back on whichever edge
-  // it would cross.
   const pad = 8;
   const bounds = host === document.body
     ? {left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight}
@@ -106,12 +91,14 @@ export function openContextMenu({x, y, items, portal}) {
   const height = menu.offsetHeight;
   let left = x;
   let top = y;
+
   if (left + width > bounds.right - pad) {
     left = bounds.right - pad - width;
   }
   if (top + height > bounds.bottom - pad) {
     top = bounds.bottom - pad - height;
   }
+
   menu.style.left = `${Math.max(bounds.left + pad, left)}px`;
   menu.style.top = `${Math.max(bounds.top + pad, top)}px`;
 

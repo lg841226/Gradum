@@ -23,6 +23,20 @@ import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.Tooltip
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 
+private fun effectiveContextLimit(model: ModelInfo?): Int {
+  val limit: Int? = model?.contextLimit?.takeIf { it > 0 }
+  val window: Int? = model?.contextWindow?.takeIf { it > 0 }
+  if (model?.provider == "ollama") {
+    return when {
+      limit != null && window != null -> minOf(limit, window)
+      window != null -> window
+      limit != null -> limit
+      else -> ModelInfo.DEFAULT_CONTEXT_LIMIT
+    }
+  }
+  return limit ?: ModelInfo.DEFAULT_CONTEXT_LIMIT
+}
+
 /** Toolbar row inside [ChatInputPanel] with add-menu, permission selector, and action buttons. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -90,18 +104,14 @@ fun ChatToolbar(
             text = message(
               "gradum.tokens.ring.tooltip",
               formatTokenCount(state.sessionContextTokens),
-              formatTokenCount(
-                state.selectedModel?.contextLimit?.takeIf { it > 0 }
-                  ?: ModelInfo.DEFAULT_CONTEXT_LIMIT
-              )
+              formatTokenCount(effectiveContextLimit(state.selectedModel))
             )
           )
         }
       ) {
         ContextUsageRing(
           usedTokens = state.sessionContextTokens,
-          contextLimit = state.selectedModel?.contextLimit?.takeIf { it > 0 }
-            ?: ModelInfo.DEFAULT_CONTEXT_LIMIT
+          contextLimit = effectiveContextLimit(state.selectedModel)
         )
       }
       Spacer(modifier = Modifier.width(4.dp))

@@ -13,11 +13,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class PairRequestBody(val code: String = "")
 
-/**
- * Client extension: the pairing-code exchange that unlocks editing from other
- * devices. The guard in App.kt keeps /skills/pair token-exempt by path, which
- * is harmless when this route is absent (the request just 404s).
- */
 internal fun Application.registerPairingExtension(core: ServerCore) {
   routing {
     post(ServerAuth.PAIR_PATH) {

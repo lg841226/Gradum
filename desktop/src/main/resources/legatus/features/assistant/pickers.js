@@ -69,10 +69,24 @@ function selectRow(list, value) {
   }
 }
 
-export function createModelPicker({onOtherOpen, onOpen} = {}) {
+function effectiveContextLimit(model) {
+  const window = Number(model.contextWindow) || 0;
+  const limit = Number(model.contextLimit) || 0;
+  if (model.provider === "ollama") {
+    if (window > 0 && limit > 0) {
+      return Math.min(window, limit);
+    }
+    return window || limit;
+  }
+  return limit;
+}
+
+export function createModelPicker({onOtherOpen, onOpen, onChange} = {}) {
   let value = "";
   let currentLabel = copy.chat.runtimeDefault;
   let hasModels = true;
+  let modelLimits = new Map();
+  let fallbackLimit = 0;
 
   const chip = document.createElement("button");
   chip.type = "button";
@@ -106,6 +120,7 @@ export function createModelPicker({onOtherOpen, onOpen} = {}) {
     writeStorage(STORAGE_KEYS.model, next);
     selectRow(list, value);
     control.close();
+    onChange?.();
   };
 
   return {
@@ -114,12 +129,16 @@ export function createModelPicker({onOtherOpen, onOpen} = {}) {
     close: () => control.close(),
     value: () => value,
     hasModels: () => hasModels,
+    contextLimit: () => (value && modelLimits.get(value)) || fallbackLimit,
     applyModels(models) {
       const usable = models.filter((model) => model.available);
       hasModels = usable.length > 0;
       chip.disabled = !hasModels;
+      modelLimits = new Map(usable.map((model) => [model.name, effectiveContextLimit(model)]));
+      fallbackLimit = Math.max(0, ...modelLimits.values());
       if (!hasModels) {
         label.textContent = copy.chat.noModels;
+        onChange?.();
         return;
       }
 
@@ -158,6 +177,7 @@ export function createModelPicker({onOtherOpen, onOpen} = {}) {
           label.textContent = currentLabel;
         }
       }
+      onChange?.();
     },
   };
 }

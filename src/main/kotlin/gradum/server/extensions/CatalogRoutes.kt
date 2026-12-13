@@ -1,9 +1,6 @@
 package gradum.server.extensions
 
-import gradum.ModelEntry
-import gradum.ModelIdentity
-import gradum.Provider
-import gradum.Version
+import gradum.*
 import gradum.client.LmStudioModelCapabilities
 import gradum.client.LmStudioModelCatalog
 import gradum.client.OllamaModelCapabilities
@@ -123,6 +120,11 @@ internal fun Application.registerCatalogExtension(core: ServerCore) {
           "remoteHost" to entry.remoteHost,
           "parameterSizeB" to entry.parameterSizeB,
           "contextLimit" to entry.contextLimit,
+          "contextWindow" to if (entry.providerType == Provider.OLLAMA.wireType) {
+            AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE
+          } else {
+            0
+          },
           "unavailableReason" to entry.unavailableReason?.name
         )
       }

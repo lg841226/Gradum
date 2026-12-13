@@ -179,7 +179,10 @@ class OllamaModelCatalog(private val baseUrl: String) {
     val architecture: String = modelInfo["general.architecture"]?.jsonPrimitive?.contentOrNull.orEmpty()
     val supportsThinkingLevels: Boolean = architecture == "gptoss"
 
-    val contextLength: Int = modelInfo["context_length"]?.jsonPrimitive?.intOrNull ?: 0
+    val contextLength: Int =
+      modelInfo["$architecture.context_length"]?.jsonPrimitive?.intOrNull
+        ?: modelInfo["context_length"]?.jsonPrimitive?.intOrNull
+        ?: 0
     val parameterSizeB: Double? = modelInfo["general.parameter_size"]?.jsonPrimitive?.contentOrNull
       ?.removeSuffix("B")
       ?.toDoubleOrNull()

@@ -43,6 +43,7 @@ export const copy = {
     stop: "Stop",
     send: "Send",
     model: "Model",
+    contextUsage: "Context Usage",
     thinking: "Thinking",
     thoughtNoTime: "Thought",
     working: "Working Process",

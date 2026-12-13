@@ -375,6 +375,44 @@
     background: var(--bg-raised);
 }
 
+.assistant .composer-context {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    transition: color var(--motion-fast) var(--ease-standard);
+}
+
+.assistant .composer-context svg {
+    width: 18px;
+    height: 18px;
+    transform: rotate(-90deg);
+}
+
+.assistant .composer-context-track,
+.assistant .composer-context-value {
+    fill: none;
+    stroke-width: 2;
+}
+
+.assistant .composer-context-track {
+    stroke: var(--border-strong);
+}
+
+.assistant .composer-context-value {
+    stroke: currentColor;
+    stroke-linecap: round;
+    transition: stroke-dashoffset var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
+}
+
+.assistant .composer-context:hover {
+    color: var(--accent);
+}
+
 .canvas:not([data-theme="light"]) .assistant details.thinking > summary > svg,
 .canvas:not([data-theme="light"]) .assistant details.tool-group > summary > svg,
 .canvas:not([data-theme="light"]) .assistant .tool-capsule > svg,

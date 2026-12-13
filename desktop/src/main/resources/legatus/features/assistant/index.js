@@ -62,7 +62,11 @@ export function mountAssistant(store, {panel, onOpenFile}) {
       closePickers();
       store.setState(toggleFilesPatch(store.getState()));
     };
-    modelPicker = createModelPicker({onOtherOpen: closePickers, onOpen: () => refreshCatalog()});
+    modelPicker = createModelPicker({
+      onOtherOpen: closePickers,
+      onOpen: () => refreshCatalog(),
+      onChange: () => syncContextUsage(ui),
+    });
     permissionPicker = createPermissionPicker({onOtherOpen: closePickers, onOpen: () => refreshCatalog()});
     ui.modelPicker = modelPicker;
     ui.permissionPicker = permissionPicker;
@@ -315,6 +319,37 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     }
   }
 
+  function syncContextUsage(forUi) {
+    const tab = tabs.get(paneTabId(forUi));
+    forUi.composer.setContextUsage(tab?.contextTokens ?? 0, forUi.modelPicker.contextLimit());
+  }
+
+  function syncContextUsageForTab(tab) {
+    const side = workspace.left === tab.id
+      ? ui
+      : workspace.right === tab.id ? splitUi : null;
+    if (side) {
+      syncContextUsage(side);
+    }
+  }
+
+  function refreshContextUsage(tab) {
+    const {projectRoot} = store.getState();
+    if (!projectRoot || tabs.get(tab.id) !== tab) {
+      return;
+    }
+    sessionState(projectRoot, tab.id)
+      .then((state) => {
+        if (tabs.get(tab.id) !== tab) {
+          return;
+        }
+        tab.contextTokens = Number(state?.tokenUsage?.contextTokens) || 0;
+        syncContextUsageForTab(tab);
+      })
+      .catch(() => {
+      });
+  }
+
   function render() {
     const state = store.getState();
     const splitOn = split.apply(state);
@@ -331,6 +366,9 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     const attachOpen = filesVisible(state);
     ui.composer.setAttachOpen(attachOpen);
     splitUi.composer.setAttachOpen(attachOpen);
+
+    syncContextUsage(ui);
+    syncContextUsage(splitUi);
 
     renderTabs();
     persistTabs();
@@ -487,17 +525,27 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     const askSlot = document.createElement("div");
     askSlot.className = "ask-slot";
 
-    const tab = {id, fresh, messages, askSlot, started: false};
+    const tab = {id, fresh, messages, askSlot, started: false, contextTokens: 0};
 
     tab.watch = new MutationObserver(() => scheduleScrollSync());
     tab.watch.observe(messages, {childList: true, subtree: true, characterData: true});
     tab.chat = createChat({messages, askSlot, onRetry: () => retryTab(tab), onOpenFile});
     tab.stream = createStreamController({
       onStart: () => render(),
-      onFrame: (frame) => tab.chat.handleEvent(frame),
+      onFrame: (frame) => {
+        tab.chat.handleEvent(frame);
+        if (frame.type === "session_end") {
+          const used = frame.data?.tokenUsage?.contextTokens;
+          if (Number.isFinite(used)) {
+            tab.contextTokens = used;
+            syncContextUsageForTab(tab);
+          }
+        }
+      },
       onEnd: () => {
         tab.chat.finishTurn();
         render();
+        void refreshContextUsage(tab);
         void refreshSessions();
       },
       onError: (error) => {
@@ -539,6 +587,8 @@ export function mountAssistant(store, {panel, onOpenFile}) {
           return;
         }
         const messages = state?.messages ?? [];
+        tab.contextTokens = Number(state?.tokenUsage?.contextTokens) || 0;
+        syncContextUsageForTab(tab);
         const runId = readRunId(tab.id);
         if (runId && !tab.stream.streaming) {
           resumeRun(tab, messages, runId);
@@ -615,6 +665,8 @@ export function mountAssistant(store, {panel, onOpenFile}) {
         const sendable = ui.modelPicker.hasModels();
         ui.composer.setSendEnabled(sendable);
         splitUi.composer.setSendEnabled(sendable);
+        syncContextUsage(ui);
+        syncContextUsage(splitUi);
         if (sendable) {
           stopCatalogRetry();
         } else {

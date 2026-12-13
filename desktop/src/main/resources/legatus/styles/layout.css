@@ -28,17 +28,17 @@
 
 .dock {
     grid-row: 3;
-    min-height: 0;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
 
 .dock-row {
-    flex: 1 1 auto;
-    min-height: 0;
     min-width: 0;
+    min-height: 0;
     display: flex;
+    flex: 1 1 auto;
     flex-direction: row;
 }
 
@@ -64,9 +64,9 @@
 
 .panel-header {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: var(--space-2);
-    flex: 0 0 auto;
     padding: 0 var(--space-3);
     color: var(--text-dim);
     height: var(--header-height);
@@ -178,7 +178,6 @@ html.desktop-shell .messages {
 
     .menubar .menubar-views {
         top: 100%;
-        z-index: var(--z-popup);
         min-width: 180px;
         display: none;
         position: absolute;
@@ -187,6 +186,7 @@ html.desktop-shell .messages {
         flex-direction: column;
         left: var(--space-2);
         padding: var(--space-2);
+        z-index: var(--z-popup);
         background: var(--bg-popup);
         border: 1px solid var(--border);
         box-shadow: var(--shadow-popup);
@@ -717,8 +717,8 @@ body.is-dragging .assistant .chat-pane {
 
 .editor-body {
     flex: 1;
-    display: flex;
     min-height: 0;
+    display: flex;
     position: relative;
 }
 
@@ -779,10 +779,10 @@ body.is-dragging .assistant .chat-pane {
 }
 
 .changed-run {
-    position: absolute;
     left: 4px;
     width: 3px;
     border-radius: 999px;
+    position: absolute;
     background: var(--accent);
 }
 
@@ -798,9 +798,9 @@ body.is-dragging .assistant .chat-pane {
 .markers {
     inset: 0;
     margin: 0;
-    tab-size: var(--tab-width);
     white-space: pre;
     position: absolute;
+    tab-size: var(--tab-width);
     font-size: var(--font-size-code);
     line-height: var(--line-height-code);
     padding: var(--space-3) var(--space-4);
@@ -822,17 +822,17 @@ body.is-dragging .assistant .chat-pane {
 }
 
 .indent-guide {
-    z-index: -1;
     width: 0;
+    z-index: -1;
     position: absolute;
     pointer-events: none;
     border-left: 1px dashed var(--editor-indent-guide);
 }
 
 .highlight .line {
+    z-index: 0;
     display: block;
     position: relative;
-    z-index: 0;
     min-height: var(--line-height-code);
 }
 
@@ -1028,8 +1028,8 @@ body.is-dragging .assistant .chat-pane {
 
 .completion-detail {
     flex: none;
-    color: var(--text-mute);
     white-space: nowrap;
+    color: var(--text-mute);
 }
 
 .minimap {
@@ -1159,8 +1159,8 @@ body.is-dragging .assistant .chat-pane {
     border-radius: 50%;
     border: 2px solid var(--border);
     border-top-color: var(--text-dim);
-    animation: offline-spin calc(3 * var(--motion-slow)) linear infinite;
     transition: opacity var(--motion-slow) var(--ease-standard);
+    animation: offline-spin calc(3 * var(--motion-slow)) linear infinite;
 }
 
 .offline-check {
@@ -1179,10 +1179,10 @@ body.is-dragging .assistant .chat-pane {
     display: flex;
     position: absolute;
     align-items: center;
-    font-size: calc(11px * var(--ui-scale));
     color: var(--text-dim);
     justify-content: center;
     font-variant-numeric: tabular-nums;
+    font-size: calc(11px * var(--ui-scale));
     transition: opacity var(--motion-slow) var(--ease-standard);
 }
 

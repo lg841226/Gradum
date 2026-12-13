@@ -5,8 +5,8 @@ import gradum.skill.PendingQuestions
 import io.ktor.server.application.*
 
 internal val clientExtensions: List<Application.(ServerCore) -> Unit> = listOf(
-  Application::registerWorkspaceExtension,
-  Application::registerSkillBuildExtension,
+  { registerWorkspaceExtension() },
+  { registerSkillBuildExtension() },
   Application::registerTaskExtension,
   Application::registerCatalogExtension,
   Application::registerPairingExtension,

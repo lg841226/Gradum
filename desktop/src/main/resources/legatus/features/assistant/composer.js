@@ -6,6 +6,10 @@
 import {createIcon, fileTypeIcon} from "../../ui/components/icon.js";
 import {copy} from "../../ui/copy.js";
 
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const CONTEXT_RING_RADIUS = 7;
+const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
+
 function pathName(path) {
   const trimmed = path.trim().replace(/[\\/]+$/, "");
   const cut = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
@@ -334,7 +338,56 @@ export function createComposer({chips = [], menus = [], onAttach, onSend, onStop
   sendButton.dataset.tooltip = copy.chat.send;
   sendButton.appendChild(createIcon({name: "send", size: 16}));
 
-  foot.append(attachButton, stopButton, sendButton);
+  const contextRing = document.createElement("span");
+  contextRing.className = "composer-context";
+  contextRing.dataset.tooltip = copy.chat.contextUsage;
+  contextRing.setAttribute("role", "img");
+
+  const contextSvg = document.createElementNS(SVG_NAMESPACE, "svg");
+  contextSvg.setAttribute("viewBox", "0 0 18 18");
+  contextSvg.setAttribute("aria-hidden", "true");
+
+  const contextTrack = document.createElementNS(SVG_NAMESPACE, "circle");
+  contextTrack.setAttribute("cx", "9");
+  contextTrack.setAttribute("cy", "9");
+  contextTrack.setAttribute("r", String(CONTEXT_RING_RADIUS));
+  contextTrack.setAttribute("class", "composer-context-track");
+
+  const contextValue = document.createElementNS(SVG_NAMESPACE, "circle");
+  contextValue.setAttribute("cx", "9");
+  contextValue.setAttribute("cy", "9");
+  contextValue.setAttribute("r", String(CONTEXT_RING_RADIUS));
+  contextValue.setAttribute("class", "composer-context-value");
+  contextValue.setAttribute(
+    "stroke-dasharray",
+    `${CONTEXT_RING_CIRCUMFERENCE} ${CONTEXT_RING_CIRCUMFERENCE}`,
+  );
+  contextValue.setAttribute("stroke-dashoffset", String(CONTEXT_RING_CIRCUMFERENCE));
+  contextValue.style.opacity = "0";
+
+  contextSvg.append(contextTrack, contextValue);
+  contextRing.append(contextSvg);
+
+  const setContextUsage = (used, limit) => {
+    const total = Number(limit);
+    const value = Number(used);
+    const ratio = total > 0 && Number.isFinite(value)
+      ? Math.min(1, Math.max(0, value / total))
+      : 0;
+    contextValue.setAttribute(
+      "stroke-dashoffset",
+      String(CONTEXT_RING_CIRCUMFERENCE * (1 - ratio)),
+    );
+    contextValue.style.opacity = ratio > 0 ? "1" : "0";
+    contextRing.setAttribute(
+      "aria-label",
+      `${copy.chat.contextUsage} ${Math.round(ratio * 100)}%`,
+    );
+  };
+
+  setContextUsage(0, 0);
+
+  foot.append(attachButton, contextRing, stopButton, sendButton);
   root.append(flow, foot, ...menus);
 
   flow.addEventListener("click", (event) => {
@@ -394,6 +447,7 @@ export function createComposer({chips = [], menus = [], onAttach, onSend, onStop
         delete attachButton.dataset.open;
       }
     },
+    setContextUsage,
     insertPath,
 
     serialize() {

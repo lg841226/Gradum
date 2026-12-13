@@ -9,6 +9,7 @@ data class ModelInfo(
   val provider: String = "",
   val server: String = "",
   val contextLimit: Int = 0,
+  val contextWindow: Int = 0,
   val reasoning: Boolean = false,
   /**
    * True when the model accepts a graded thinking depth. Only meaningful

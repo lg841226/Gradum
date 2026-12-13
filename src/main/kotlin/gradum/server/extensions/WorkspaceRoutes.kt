@@ -1,6 +1,5 @@
 package gradum.server.extensions
 
-import gradum.server.ServerCore
 import gradum.skill.external.DeployResult
 import gradum.skill.resolveProjectPath
 import gradum.utils.JsonUtil
@@ -26,7 +25,7 @@ private val logger: Logger = LoggerFactory.getLogger("GradumWorkspaceRoutes")
 @Serializable
 internal data class WorkspaceFileRequest(val path: String, val content: String)
 
-internal fun Application.registerWorkspaceExtension(core: ServerCore) {
+internal fun Application.registerWorkspaceExtension() {
   routing {
     get("/workspace/tree") {
       val projectRoot: String? = call.request.queryParameters["root"]
@@ -68,24 +67,25 @@ internal fun Application.registerWorkspaceExtension(core: ServerCore) {
         )
         return@get
       }
-      val content: String? = try {
-        workspace.read(requestedPath)
-      } catch (invalidPath: IllegalArgumentException) {
-        call.respondText(
-          text = JsonUtil.encodeMap(mapOf("error" to (invalidPath.message ?: "Invalid workspace path"))),
-          status = HttpStatusCode.BadRequest,
-          contentType = ContentType.Application.Json,
-        )
-        return@get
-      } catch (readFailure: Exception) {
-        logger.error("Workspace read failed for {}", requestedPath, readFailure)
-        call.respondText(
-          text = JsonUtil.encodeMap(mapOf("error" to "Read failed: ${readFailure.message}")),
-          status = HttpStatusCode.InternalServerError,
-          contentType = ContentType.Application.Json,
-        )
-        return@get
-      }
+      val content: String? =
+        try {
+          workspace.read(requestedPath)
+        } catch (invalidPath: IllegalArgumentException) {
+          call.respondText(
+            text = JsonUtil.encodeMap(mapOf("error" to (invalidPath.message ?: "Invalid workspace path"))),
+            status = HttpStatusCode.BadRequest,
+            contentType = ContentType.Application.Json,
+          )
+          return@get
+        } catch (readFailure: Exception) {
+          logger.error("Workspace read failed for {}", requestedPath, readFailure)
+          call.respondText(
+            text = JsonUtil.encodeMap(mapOf("error" to "Read failed: ${readFailure.message}")),
+            status = HttpStatusCode.InternalServerError,
+            contentType = ContentType.Application.Json,
+          )
+          return@get
+        }
       if (content == null) {
         call.respondText(
           text = JsonUtil.encodeMap(mapOf("error" to "Unknown workspace file: $requestedPath")),
