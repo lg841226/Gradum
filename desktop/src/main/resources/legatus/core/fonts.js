@@ -69,7 +69,7 @@ function probeFontFamilies(families) {
 let availability = null;
 let probed = false;
 
-export function fontAvailability() {
+function fontAvailability() {
   if (!probed) {
     availability = probeFontFamilies(CODE_FONT_FAMILIES);
     probed = true;

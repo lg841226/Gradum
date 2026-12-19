@@ -107,6 +107,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
   const SIDES = ["left", "right"];
   const paneScroll = {left: true, right: true};
   let chatBusy = null;
+  let chatSplittableShown = null;
 
   function activeId() {
     return workspace[workspace.focused] ?? workspace.left;
@@ -378,6 +379,12 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     if (busy !== chatBusy) {
       chatBusy = busy;
       store.setState({chatBusy: busy});
+    }
+
+    const splittable = tabs.size >= 2 && !isFloatLayout();
+    if (splittable !== chatSplittableShown) {
+      chatSplittableShown = splittable;
+      store.setState({chatSplittable: splittable});
     }
   }
 
@@ -978,10 +985,18 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     });
   }
 
+  function toggleSplit(direction) {
+    const state = store.getState();
+    const dir = direction === "down" ? "down" : "right";
+    const already = state.chatSplit === true && (state.chatSplitDirection ?? "right") === dir;
+    setSplit(!already, dir);
+  }
+
   return {
     newChat,
     openSession,
     setSplit,
+    toggleSplit,
     insertPath(path) {
       const target = workspace.focused === "right" && splitShown(store.getState())
         ? splitUi

@@ -57,27 +57,6 @@ export function refreshStatusMobile() {
   }
 }
 
-function createCount({tone, icon}) {
-  const item = document.createElement("span");
-  item.className = "status-count";
-  item.dataset.tone = tone;
-
-  const value = document.createElement("span");
-  value.className = "status-count-value";
-
-  item.append(createIcon({name: icon}), value);
-  return {item, value};
-}
-
-function updateCount(count, value, label) {
-  const text = String(value);
-  if (count.value.textContent === text) {
-    return;
-  }
-  count.value.textContent = text;
-  count.item.setAttribute("aria-label", label);
-}
-
 function splitPath(path) {
   if (!path) {
     return [];
@@ -91,7 +70,7 @@ function splitPath(path) {
   return parts;
 }
 
-export function mountStatusBar(store, {canvas, getActiveDoc, scope = null, sessionRemaining = null}) {
+export function mountStatusBar(store, {canvas, scope = null, sessionRemaining = null}) {
   const bar = document.createElement("footer");
   bar.className = "statusbar";
   bar.setAttribute("aria-label", copy.statusBar.label);
@@ -99,9 +78,6 @@ export function mountStatusBar(store, {canvas, getActiveDoc, scope = null, sessi
   strip = document.createElement("div");
   strip.className = "statusbar-strip";
   bar.appendChild(strip);
-
-  const errors = createCount({tone: "error", icon: "error-outline"});
-  const warnings = createCount({tone: "warning", icon: "warning-outline"});
 
   const home = document.documentElement.dataset.home || "";
   const shorten = (path) =>
@@ -150,24 +126,10 @@ export function mountStatusBar(store, {canvas, getActiveDoc, scope = null, sessi
 
   const left = document.createElement("div");
   left.className = "statusbar-left";
-  left.append(errors.item, warnings.item, rootField);
-
-  const position = document.createElement("span");
-  position.className = "statusbar-item";
-
-  const indent = document.createElement("span");
-  indent.className = "statusbar-item";
-
-  const lineEnding = document.createElement("span");
-  lineEnding.className = "statusbar-item";
-  lineEnding.dataset.tooltip = copy.statusBar.lineEndingTip;
-  const encoding = document.createElement("span");
-  encoding.className = "statusbar-item";
-  encoding.dataset.tooltip = copy.statusBar.encodingTip;
+  left.append(rootField);
 
   const right = document.createElement("div");
   right.className = "statusbar-right";
-  right.append(position, indent, lineEnding, encoding);
 
   bar.append(left, right);
   canvas.appendChild(bar);
@@ -353,72 +315,10 @@ export function mountStatusBar(store, {canvas, getActiveDoc, scope = null, sessi
   });
 
   const render = (state) => {
-    const doc = getActiveDoc(state);
-    const chat = state.chatOpen === true;
-
-    errors.item.hidden = chat || !doc;
-    warnings.item.hidden = chat || !doc;
-    rootField.hidden = !chat || !doc;
-    position.hidden = chat;
-    indent.hidden = chat;
-    lineEnding.hidden = chat;
-    encoding.hidden = chat;
     if (rootInput.value !== shorten(state.projectRoot) && document.activeElement !== rootInput) {
       rootInput.value = shorten(state.projectRoot);
     }
     renderPath(shorten(state.projectRoot));
-
-    if (!doc) {
-      position.textContent = "";
-      position.removeAttribute("aria-label");
-      position.removeAttribute("data-tooltip");
-      indent.textContent = "";
-      indent.removeAttribute("aria-label");
-      indent.removeAttribute("data-tooltip");
-      lineEnding.textContent = "";
-      encoding.textContent = "";
-      return;
-    }
-    const diagnostics = doc.diagnostics || [];
-    const errorTotal = diagnostics.filter((item) => item.severity === "error").length;
-    const warningTotal = diagnostics.filter((item) => item.severity === "warning").length;
-    updateCount(errors, errorTotal, copy.statusBar.errors(errorTotal));
-    updateCount(warnings, warningTotal, copy.statusBar.warnings(warningTotal));
-
-    lineEnding.textContent = doc ? copy.statusBar.lineEnding : "";
-    encoding.textContent = doc ? copy.statusBar.encoding : "";
-    if (!doc) {
-      position.textContent = "";
-      position.removeAttribute("aria-label");
-      position.removeAttribute("data-tooltip");
-      indent.textContent = "";
-      indent.removeAttribute("aria-label");
-      indent.removeAttribute("data-tooltip");
-      return;
-    }
-
-    indent.textContent = copy.statusBar.indent(state.indent);
-    const indentLabel = copy.statusBar.indentLabel(state.indent);
-    indent.setAttribute("aria-label", indentLabel);
-    indent.dataset.tooltip = indentLabel;
-
-    const {line, column} = state.cursor;
-    const {selection} = state;
-    const summary = selection
-      ? ` (${copy.statusBar.selection(selection.characters, selection.newlines)})`
-      : "";
-    const multiple = state.cursorCount > 1;
-    const lead = multiple
-      ? copy.statusBar.cursors(state.cursorCount)
-      : copy.statusBar.position(line, column);
-    position.textContent = lead + summary;
-    position.setAttribute(
-      "aria-label",
-      (multiple ? lead : copy.statusBar.positionLabel(line, column)) + summary,
-    );
-
-    position.dataset.tooltip =
-      (multiple ? lead : copy.statusBar.positionTip(line, column)) + summary;
   };
 
   store.subscribe(render);

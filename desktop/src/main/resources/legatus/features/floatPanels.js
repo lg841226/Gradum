@@ -1,5 +1,3 @@
-// Matches the (max-width: 720px) block in layout.css: below it the docked
-// slots become fixed popups, so they must also gain drag/resize handles.
 const FLOAT_QUERY = "(hover: none), (pointer: coarse), (max-width: 720px)";
 
 export function isFloatLayout() {

@@ -1,5 +1,5 @@
 // The middle slot steps aside when the window can no longer hold it and a
-// usable editor at the same time. What counts as too small comes from the
+// usable chat at the same time. What counts as too small comes from the
 // panel size the state already carries plus the layout tokens, so a bottom
 // row dragged taller steps aside sooner rather than waiting for a fixed
 // window height to be crossed.
@@ -8,7 +8,7 @@
 // asked for, and this only mixes in while the window is small, so growing the
 // window back restores whichever panels they had open.
 
-const EDITOR_MIN_HEIGHT = 220;
+const MAIN_MIN_HEIGHT = 220;
 
 export function mountCompact(store, {canvas}) {
   const evaluate = () => {
@@ -19,10 +19,10 @@ export function mountCompact(store, {canvas}) {
     const menubarHeight = token("--menubar-height");
     const statusbarHeight = token("--statusbar-height");
     const scale = token("--ui-scale") || 1;
-    const editorHeight = canvas.clientHeight
+    const mainHeight = canvas.clientHeight
       - gap * 5 - menubarHeight - statusbarHeight - state.bottomHeight * scale;
 
-    const autoBottom = editorHeight < EDITOR_MIN_HEIGHT * scale;
+    const autoBottom = mainHeight < MAIN_MIN_HEIGHT * scale;
 
     if (autoBottom !== state.autoBottom) {
       store.setState({autoBottom});

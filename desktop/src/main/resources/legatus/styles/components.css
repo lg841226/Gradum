@@ -212,21 +212,6 @@
     max-width: 16em;
 }
 
-.run-widget-actions {
-    height: 100%;
-    gap: 6px;
-    display: flex;
-    align-items: center;
-    padding-left: var(--space-2);
-    border-left: 1px solid var(--border);
-}
-
-.run-widget-name {
-    white-space: nowrap;
-    color: var(--text);
-    font-size: var(--font-size-ui);
-}
-
 .btn:disabled {
     opacity: .5;
     cursor: default;

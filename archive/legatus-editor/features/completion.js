@@ -4,14 +4,6 @@ import {icons} from "../ui/icons.js";
 import {insertText} from "./multicursor.js";
 import {languageFor} from "./languages/registry.js";
 
-// Sources are ranked and the result is capped, so the list stays short +
-// predictable, and an empty result leaves the popup closed rather than showing
-// a shell. The pane drives the popup from three calls: `onTextInput` after a
-// native insert (the only one that may raise it), `onEdit` after an edit the
-// editor made itself, and `onCaretMove` from the caret draw: a refresh or a
-// dismissal, never a new opening, so the caret echo of a keystroke cannot
-// reopen a list the keystroke decided against.
-
 const IDENTIFIER = /[A-Za-z0-9_]+/g;
 const IDENTIFIER_CHAR = /[A-Za-z0-9_]/;
 const MAX_ITEMS = 100;
@@ -55,11 +47,6 @@ export function createCompletion({
   let scanCache = {words: [], guards: []};
   const otherDocs = new Map();
 
-  // One tokenizer run answers two questions about the buffer: which identifier
-  // runs it holds (the word source) and where the strings and comments sit
-  // (the zones the popup stays silent in). Memoized on the text and the
-  // tokenizer, so a caret move through an unchanged buffer never re-tokenizes
-  // while a tab switch to another language does.
   function scan(text, tokenize) {
     if (text !== scanText || tokenize !== scanTokenize) {
       const words = [];
@@ -119,10 +106,6 @@ export function createCompletion({
     return start;
   }
 
-  // Where the caret stands, or null when it stands somewhere the popup must
-  // not speak: inside a string or comment the typed run is content, not a
-  // name. A dot just before the run switches the list to members (what can
-  // follow a dot) with no keywords and no snippets.
   function contextAt(text, caret, tokenize) {
     const {guards} = scan(text, tokenize);
     for (const guard of guards) {
@@ -344,18 +327,26 @@ export function createCompletion({
     }
 
     const context = contextAt(text, caret, language.tokenize);
+
     if (!context) {
       close();
       return;
     }
-    if (!open && !(allowOpen && (context.prefix.length > 0 || allowEmpty))) {
+    if (!open && !(allowOpen && (context.prefix.length > 2 || allowEmpty))) {
       return;
     }
+
+    if (open && context.prefix.length < 2 && !allowEmpty) {
+      close();
+      return;
+    }
+
     const matches = collect(text, context, language);
     if (matches.length === 0) {
       close();
       return;
     }
+
 
     if (open) {
       const keep = items[selected] ? items[selected].item.label : null;

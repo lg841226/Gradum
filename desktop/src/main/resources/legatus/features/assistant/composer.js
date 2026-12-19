@@ -272,7 +272,9 @@ export function createComposer({chips = [], menus = [], onAttach, onSend, onStop
     const el = document.createElement("textarea");
     el.className = "composer-segment";
     el.rows = 1;
-    el.spellcheck = false;
+    el.setAttribute("spellcheck", "false");
+    el.setAttribute("autocorrect", "off");
+    el.setAttribute("autocapitalize", "none");
     el.value = value;
     el.addEventListener("focus", () => {
       lastFocused = el;

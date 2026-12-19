@@ -22,21 +22,3 @@ export function createStore(initialState) {
     },
   };
 }
-
-export function activeDoc(state) {
-  return state.docs.find((doc) => doc.id === state.activeId) || null;
-}
-
-export function findDoc(state, id) {
-  return state.docs.find((doc) => doc.id === id) || null;
-}
-
-export function findDocByName(state, name) {
-  return state.docs.find((doc) => doc.name === name) || null;
-}
-
-export function withDoc(state, id, patch) {
-  return {
-    docs: state.docs.map((doc) => (doc.id === id ? {...doc, ...patch} : doc)),
-  };
-}

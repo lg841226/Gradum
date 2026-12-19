@@ -111,6 +111,7 @@ export function renderAskCard({append, frame, docked = false}) {
     const row = document.createElement("div");
     row.className = "ask-input";
     const field = document.createElement("input");
+    field.spellcheck = false;
     field.placeholder = data.input.placeholder
       ? l10nText(data.input.placeholder)
       : copy.chat.answerPlaceholder;

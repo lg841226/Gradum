@@ -10,29 +10,20 @@ import {mountFileTree} from "./fileTree.js";
 import {mountAssistant} from "./assistant/index.js";
 import {mountRail} from "./rail.js";
 import {isDragging, mountSplitters} from "./splitter.js";
-import {filesVisible, showViewPatch, SLOT_ICONS, SLOTS, viewHasContent, viewOptions} from "./slots.js";
+import {filesVisible, SLOT_ICONS, SLOTS, viewHasContent, viewOptions} from "./slots.js";
 
 const resolve = (value, context) => (typeof value === "function" ? value(context) : value);
 const defaultOf = (key) => STATE_SCHEMA[key].default;
-
-const modeOf = (state) => (state.chatOpen === true ? "agent" : "developer");
 
 function createSize(key, cssVar, min, max, splitterClass) {
   return {key, cssVar, default: defaultOf(key), min, max, splitterClass};
 }
 
-function isOpen(descriptor, state, floating) {
+function isOpen(descriptor, state) {
   const spec = descriptor.open;
-  if (spec.modes && !spec.modes.includes(modeOf(state))) {
-    return false;
-  }
   const fallback = spec.inverted ? !spec.defaultOpen : spec.defaultOpen;
   const raw = state[spec.key] ?? fallback;
-  let open = spec.inverted ? !raw : Boolean(raw);
-  if (!floating && spec.autoKey && state[spec.autoKey]) {
-    open = false;
-  }
-  return open;
+  return spec.inverted ? !raw : Boolean(raw);
 }
 
 function isSlotFloating(descriptor, state, layoutFloating) {
@@ -109,16 +100,13 @@ function createHeader(descriptor, state) {
 }
 
 const VIEW_LABELS = {
-  explorer: copy.rail.title,
   sessions: copy.rail.sessions,
-  problems: copy.control.problems,
-  output: copy.control.output,
   files: copy.files.title,
 };
 
-// The three slots are IDE tool windows: the left slot is the full-height left
-// column, the middle slot the bottom row, the right slot the full-height right
-// column. Opening a slot with no view shows an empty panel whose centred
+// The two slots are IDE tool windows: the left slot is the full-height left
+// column, the right slot the full-height right column. Opening a slot with no
+// view shows an empty panel whose centred
 // "Open Tool" dropdown picks the view; once picked, the view's own panel
 // (header + body) replaces the slot content outright. Slots remember their
 // view: closing a slot only hides it, reopening restores the same view.
@@ -126,8 +114,6 @@ const VIEW_LABELS = {
 function createSlots(store, {
   listDirectory,
   onPick,
-  onOpen,
-  onCreateSkill,
   onCreateSession,
   onOpenSession,
 }) {
@@ -137,30 +123,14 @@ function createSlots(store, {
     return body;
   };
   const hosts = {
-    explorer: createBody(),
     sessions: createBody(),
-    problems: createBody(),
-    output: createBody(),
     files: createBody(),
   };
-  // Explorer and Sessions are separate islands now: each pins one rail
-  // variant, so either can be open in any mode and both can coexist.
-  mountRail(store, {
-    panel: hosts.explorer, onOpen, onCreate: onCreateSkill, onOpenSession, variant: "skills",
-  });
-  mountRail(store, {
-    panel: hosts.sessions, onOpen, onCreate: onCreateSession, onOpenSession, variant: "sessions",
-  });
+  mountRail(store, {panel: hosts.sessions, onOpenSession});
   mountFileTree(store, {panel: hosts.files, listDirectory, onPick, visible: filesVisible});
 
   let canvas = null;
   const views = SLOTS.map((spec) => ({spec, nodes: null, signature: null, host: null}));
-
-  const controller = {
-    problemsBody: hosts.problems,
-    outputBody: hosts.output,
-    show: (name) => store.setState(showViewPatch(store.getState(), name)),
-  };
 
   const apply = (state) => {
     if (!canvas) {
@@ -189,7 +159,7 @@ function createSlots(store, {
           button.setAttribute("aria-label", floatTip);
         }
       }
-      const creatable = active && (assigned === "explorer" || assigned === "sessions");
+      const creatable = active && assigned === "sessions";
       nodes.plus.hidden = !creatable;
       if (assigned) {
         const title = VIEW_LABELS[assigned];
@@ -197,10 +167,9 @@ function createSlots(store, {
           nodes.titleNode.textContent = title;
         }
         if (creatable) {
-          const tip = assigned === "sessions" ? copy.tooltip.newChat : copy.tooltip.newSkill;
-          if (nodes.plus.dataset.tooltip !== tip) {
-            nodes.plus.dataset.tooltip = tip;
-            nodes.plus.setAttribute("aria-label", tip);
+          if (nodes.plus.dataset.tooltip !== copy.tooltip.newChat) {
+            nodes.plus.dataset.tooltip = copy.tooltip.newChat;
+            nodes.plus.setAttribute("aria-label", copy.tooltip.newChat);
           }
           nodes.plus.disabled = state.reader === true;
         }
@@ -271,15 +240,8 @@ function createSlots(store, {
 
     const plus = createIconButton({
       icon: "plus",
-      tooltip: copy.tooltip.newSkill,
-      onClick: () => {
-        const assigned = store.getState()[view.spec.viewKey];
-        if (assigned === "sessions") {
-          onCreateSession?.();
-        } else {
-          onCreateSkill?.();
-        }
-      },
+      tooltip: copy.tooltip.newChat,
+      onClick: () => onCreateSession?.(),
     });
     plus.hidden = true;
     const floatBtn = createIconButton({
@@ -313,23 +275,12 @@ function createSlots(store, {
       titleNode: header.querySelector(".panel-title"),
     };
     apply(store.getState());
-    return controller;
   };
 
   const sides = {
     left: {
       side: "left",
       size: createSize("slotLeftWidth", "--slot-left-width", 150, 480, "splitter-slot-left"),
-    },
-    center: {
-      side: "bottom",
-      size: createSize(
-        "bottomHeight",
-        "--bottom-height",
-        80,
-        ({scale}) => (window.innerHeight * 0.7) / scale,
-      ),
-      autoKey: "autoBottom",
     },
     right: {
       side: "right",
@@ -349,7 +300,6 @@ function createSlots(store, {
       open: {
         key: view.spec.openKey,
         defaultOpen: defaultOf(view.spec.openKey),
-        autoKey: place.autoKey,
       },
       floating: true,
       render: ({panel, canvas: host}) => render(view, panel, host),
@@ -357,50 +307,29 @@ function createSlots(store, {
   });
 }
 
-export function mountPanelRegistry(store, {canvas, dock, dockRow, dockMain, panels}) {
+export function mountPanelRegistry(store, {canvas, dockRow, dockMain, panels}) {
   const api = {};
   const entries = [];
   const initialState = store.getState();
   const floating = isFloatLayout();
-  let wide = initialState.wideLayout === true;
 
   mountSplitters(store, {
     canvas,
-    dock,
     dockRow,
-    dockMain,
-    wide,
     panels: panels.filter((descriptor) => descriptor.size),
   });
 
-  // The main island always lives in the main column; the bottom island joins
-  // it only in wide layout, otherwise it spans the dock under the row.
-  const hostFor = (descriptor) => {
-    if (descriptor.id === "assistant") {
-      return dockMain;
-    }
-    if (descriptor.side === "bottom") {
-      return wide ? dockMain : dock;
-    }
-    return dockRow;
-  };
-
-  let bottom = null;
-  let bottomOpen = isOpen(
-    panels.find((descriptor) => descriptor.side === "bottom"), initialState, floating,
-  );
+  // The assistant island lives in the main column; the slots flank it in the row.
+  const hostFor = (descriptor) => (descriptor.id === "assistant" ? dockMain : dockRow);
 
   for (const descriptor of panels) {
     const element = createPanel();
     element.classList.add(...descriptor.className.split(/\s+/));
     descriptor.element = element;
     hostFor(descriptor).appendChild(element);
-    if (descriptor.side === "bottom") {
-      bottom = descriptor;
-    }
 
     applyOpenState(
-      descriptor, element, isOpen(descriptor, initialState, floating),
+      descriptor, element, isOpen(descriptor, initialState),
       isSlotFloating(descriptor, initialState, floating),
     );
 
@@ -413,24 +342,11 @@ export function mountPanelRegistry(store, {canvas, dock, dockRow, dockMain, pane
     entries.push({descriptor, chrome});
   }
 
-  dockMain.classList.toggle("has-bottom", wide && bottomOpen && !floating);
-
   store.subscribe((state) => {
     const floating = isFloatLayout();
-    const nextWide = state.wideLayout === true;
-    if (nextWide !== wide) {
-      wide = nextWide;
-      const host = wide ? dockMain : dock;
-      host.appendChild(bottom.splitter);
-      host.appendChild(bottom.element);
-    }
     for (const {descriptor, chrome} of entries) {
-      const open = isOpen(descriptor, state, floating);
-      if (descriptor.side === "bottom") {
-        bottomOpen = open;
-      }
       applyOpenState(
-        descriptor, descriptor.element, open,
+        descriptor, descriptor.element, isOpen(descriptor, state),
         isSlotFloating(descriptor, state, floating),
       );
       if (chrome) {
@@ -452,7 +368,6 @@ export function mountPanelRegistry(store, {canvas, dock, dockRow, dockMain, pane
         applySize(canvas, descriptor, state);
       }
     }
-    dockMain.classList.toggle("has-bottom", wide && bottomOpen && !floating);
   });
 
   mountFloatPanels(store, {
@@ -471,8 +386,6 @@ export function mountPanelRegistry(store, {canvas, dock, dockRow, dockMain, pane
 
 export function createPanelRegistry({
                                       store,
-                                      onOpen,
-                                      onCreateSkill,
                                       onCreateSession,
                                       onOpenSession,
                                       listDirectory,
@@ -482,8 +395,6 @@ export function createPanelRegistry({
   const slots = createSlots(store, {
     listDirectory,
     onPick,
-    onOpen,
-    onCreateSkill,
     onCreateSession,
     onOpenSession,
   });
@@ -497,7 +408,6 @@ export function createPanelRegistry({
     open: {
       key: "chatOpen",
       defaultOpen: defaultOf("chatOpen"),
-      modes: ["agent"],
     },
     floating: false,
     render: ({panel}) => mountAssistant(store, {panel, onOpenFile}),

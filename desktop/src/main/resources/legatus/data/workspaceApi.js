@@ -1,4 +1,4 @@
-import {HttpError, parseJson, readErrorDetail, requestJson} from "./http.js";
+import {HttpError, readErrorDetail, requestJson} from "./http.js";
 
 export async function fetchTree() {
   const payload = await requestJson("/workspace/tree");
@@ -46,23 +46,4 @@ export async function readFile(path) {
     throw new Error(`Malformed workspace response for ${path}`);
   }
   return typeof payload?.content === "string" ? payload.content : "";
-}
-
-async function postJson(url, path, content) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({path, content}),
-  });
-  const raw = await response.text();
-  const body = parseJson(raw);
-  return {ok: response.ok, status: response.status, body, raw};
-}
-
-export function writeFile(path, content) {
-  return postJson("/workspace/file", path, content);
-}
-
-export function deploySkill(path, content) {
-  return postJson("/workspace/deploy", path, content);
 }

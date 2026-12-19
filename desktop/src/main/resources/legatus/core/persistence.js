@@ -1,15 +1,10 @@
-// The editor's layout choices outlive a reload: which view is selected, which
-// tool window sits in each panel slot, whether the tree is folded,
-// whether the editor is split into two views, whether the minimap strip shows,
-// how wide and tall the user dragged the panels, and whether the agent island is
-// open. Keeping them is what makes a refreshed page look the way it was left.
-// Which file held the focus is a choice like the rest: it rides along here by
-// name, so a refresh comes back to the document the user was reading instead of
-// falling to the default skill.
+// The layout choices outlive a reload: which tool window sits in each panel
+// slot, whether the chat is split and in which direction, how wide and tall
+// the user dragged the panels, and whether the agent island is open. Keeping
+// them is what makes a refreshed page look the way it was left.
 //
-// Only choices are kept. The size-driven override (autoBottom) is
-// recomputed from the window on every boot, and the documents come back from the
-// server, so neither belongs here. The theme has its own key in
+// Only choices are kept. The sessions come back from the server, so they do
+// not belong here. The theme has its own key in
 // core/storageKeys.js, because it has to be applied before the first paint;
 // this one is read while the store is being built.
 
@@ -19,15 +14,6 @@ import {pickLayout} from "./schema.js";
 import {CODE_FONT_FAMILIES, defaultFontFamily} from "./fonts.js";
 
 const FONT_KEYS = [["codeFontFamily", CODE_FONT_FAMILIES]];
-
-function migrateOpenFile(stored, picked) {
-  const openFile = stored.openFile;
-  if (typeof openFile === "string" && openFile && !openFile.includes("/")) {
-    picked.openFile = `skills/${openFile}`;
-    return true;
-  }
-  return false;
-}
 
 function migrateFonts(stored, picked) {
   let migrated = false;
@@ -48,17 +34,7 @@ export function loadLayout() {
   }
   const picked = pickLayout(stored);
 
-  if (!("chatSplit" in picked)) {
-    picked.chatSplit = picked.split === true;
-  }
-  if (!("chatSplitDirection" in picked)) {
-    picked.chatSplitDirection = picked.splitDirection ?? "right";
-  }
-  if (!("chatSplitRatio" in picked)) {
-    picked.chatSplitRatio = picked.splitRatio ?? 0.5;
-  }
-  const openFileMigrated = migrateOpenFile(stored, picked);
-  if (migrateFonts(stored, picked) || openFileMigrated) {
+  if (migrateFonts(stored, picked)) {
     writeStorage(STORAGE_KEYS.layout, JSON.stringify(picked));
   }
   return picked;
@@ -66,16 +42,8 @@ export function loadLayout() {
 
 export function createLayoutWriter() {
   let lastWritten = "";
-  let openFile = "";
   return (state) => {
-    const focused = state.docs.find((doc) => doc.id === state.activeId);
-    if (focused) {
-      openFile = focused.name;
-    } else if (openFile === "" && typeof state.openFile === "string") {
-      openFile = state.openFile;
-    }
-
-    const serialized = JSON.stringify(pickLayout({...state, openFile}));
+    const serialized = JSON.stringify(pickLayout(state));
     if (serialized === lastWritten) {
       return;
     }

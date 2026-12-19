@@ -1,18 +1,9 @@
-// The band is drawn per line from the same measured offsets the caret uses, so
-// it lines up with the glyphs rather than the line box. A selection that runs
-// past a line's end simply stops there: the band is the selected characters,
-// and a line break holds no characters of its own. Each range gets its own
-// child span, not a pseudo-element, because several carets can share a line and
-// a line owns only one ::before. The span stays empty, so the TreeWalker that
-// places the caret never sees it. The bracket pair each collapsed caret touches
-// is boxed the same way, in the same pass: the line markup it draws on is
-// rebuilt by every re-highlight, so both live or die together here.
-
 import {matchPairs} from "../analysis.js";
 
 export function createSelectionLayer({source, highlightCode, advance, getTokenize, getState}) {
   let bands = [];
   let matches = [];
+  let occurrences = [];
 
   function clear() {
     for (const band of bands) {
@@ -23,6 +14,28 @@ export function createSelectionLayer({source, highlightCode, advance, getTokeniz
       box.remove();
     }
     matches = [];
+    for (const box of occurrences) {
+      box.remove();
+    }
+    occurrences = [];
+  }
+
+  function drawOccurrence(text, word, offset) {
+    const before = text.slice(0, offset).split("\n");
+    const lineNumber = before.length;
+    const column = before[before.length - 1].length;
+    const lineNode = highlightCode.querySelector(`.line[data-line="${lineNumber}"]`);
+    if (!lineNode) {
+      return;
+    }
+
+    const left = advance(lineNumber, column);
+    const band = document.createElement("span");
+    band.className = "occurrence";
+    band.style.left = `${left}px`;
+    band.style.width = `${advance(lineNumber, column + word.length) - left}px`;
+    lineNode.appendChild(band);
+    occurrences.push(band);
   }
 
   function drawMatch(text, offset) {
@@ -63,6 +76,8 @@ export function createSelectionLayer({source, highlightCode, advance, getTokeniz
       const head = text.slice(0, start).split("\n");
       let lineNumber = head.length;
       let lineStart = start - head[head.length - 1].length;
+      let firstBand = null;
+      let lastBand = null;
 
       while (lineStart < end) {
         let lineEnd = text.indexOf("\n", lineStart);
@@ -81,10 +96,41 @@ export function createSelectionLayer({source, highlightCode, advance, getTokeniz
           band.style.width = `${advance(lineNumber, to) - left}px`;
           lineNode.appendChild(band);
           bands.push(band);
+          if (!firstBand) {
+            firstBand = band;
+          }
+          lastBand = band;
         }
 
         lineStart = lineEnd + 1;
         lineNumber += 1;
+      }
+
+      if (firstBand) {
+        firstBand.classList.add("band-first");
+        lastBand.classList.add("band-last");
+      }
+    }
+
+    if (cursors.length === 1) {
+      const cursor = cursors[0];
+      const start = Math.min(cursor.anchor, cursor.head);
+      const end = Math.max(cursor.anchor, cursor.head);
+      const selectedText = text.slice(start, end);
+
+      if (selectedText && !/\s/.test(selectedText)) {
+        let occurrenceIndex = text.indexOf(selectedText);
+
+        while (occurrenceIndex !== -1) {
+          if (occurrenceIndex !== start) {
+            drawOccurrence(text, selectedText, occurrenceIndex);
+          }
+
+          occurrenceIndex = text.indexOf(
+            selectedText,
+            occurrenceIndex + selectedText.length
+          );
+        }
       }
     }
 

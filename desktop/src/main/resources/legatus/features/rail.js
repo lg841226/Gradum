@@ -6,11 +6,10 @@ import {copy} from "../ui/copy.js";
 const UNKNOWN_GROUP = "unknown-time";
 
 // A group row repeats the tree row markup because the shared createTreeRow pins
-// the folder glyph; the glyph is a parameter so a session group and a workspace
-// folder read as packages. Every class name is one the tree styles already
-// target, so the twisty, the ellipsis and the hover keep their existing look,
-// and each nesting level keeps the indent.
-function createGroupRow({label, icon = "package", expanded, children, onToggle}) {
+// the folder glyph; every class name is one the tree styles already target, so
+// the twisty, the ellipsis and the hover keep their existing look, and each
+// nesting level keeps the indent.
+function createGroupRow({label, expanded, children, onToggle}) {
   const item = document.createElement("div");
   item.className = "tree-item";
   item.setAttribute("role", "treeitem");
@@ -42,7 +41,7 @@ function createGroupRow({label, icon = "package", expanded, children, onToggle})
     paint(open);
   });
 
-  row.append(twisty, createIcon({name: icon}), name);
+  row.append(twisty, createIcon({name: "package"}), name);
   item.appendChild(row);
   item.appendChild(children);
   paint(expanded);
@@ -102,63 +101,22 @@ function groupSessions(sessions) {
   return ordered;
 }
 
-export function mountRail(store, {panel, onOpen, onOpenSession, variant = "auto"}) {
+export function mountRail(store, {panel, onOpenSession}) {
   const list = document.createElement("div");
   list.className = "list";
   list.setAttribute("role", "tree");
   panel.appendChild(list);
 
   const groupFolds = new Map();
-  const rootFolds = new Map();
-  const WORKSPACE_ROOT = "workspace";
-
-  const iconFor = (path) => {
-    const lower = path.toLowerCase();
-    if (lower.startsWith("ui/") && lower.endsWith(".css")) {
-      return "css";
-    }
-    return lower.endsWith(".kt") ? "kotlin" : null;
-  };
-
-  const renderNode = (node, activeName, offline) => {
-    if (node.directory) {
-      const children = document.createElement("div");
-      children.className = "tree-children";
-      children.setAttribute("role", "group");
-      for (const child of node.children || []) {
-        children.appendChild(renderNode(child, activeName, offline));
-      }
-      const expanded = groupFolds.has(node.path) ? groupFolds.get(node.path) : false;
-      return createGroupRow({
-        label: node.name,
-        icon: "module",
-        expanded,
-        children,
-        onToggle: (open) => groupFolds.set(node.path, open),
-      });
-    }
-    return createListItem({
-      label: node.name,
-      icon: iconFor(node.path),
-      active: node.path === activeName,
-      offline,
-      onClick: () => onOpen?.(node.path),
-    });
-  };
 
   let signature = null;
   const render = (state) => {
-    const chat = variant === "sessions" ? true : variant === "skills" ? false : state.chatOpen === true;
-    const activeName = state.docs.find((doc) => doc.id === state.activeId)?.name ?? null;
-    const next = chat
-      ? JSON.stringify([
-        "chat",
-        state.sessions,
-        state.activeSession,
-        state.projectRoot,
-        state.treeCollapsed,
-      ])
-      : JSON.stringify(["workspace", state.tree, activeName, state.offline]);
+    const next = JSON.stringify([
+      state.sessions,
+      state.activeSession,
+      state.projectRoot,
+      state.treeCollapsed,
+    ]);
     if (next === signature) {
       return;
     }
@@ -166,70 +124,39 @@ export function mountRail(store, {panel, onOpen, onOpenSession, variant = "auto"
 
     clear(list);
 
-    if (chat) {
-      const groups = groupSessions(state.sessions);
-      const branch = document.createElement("div");
-      branch.className = "tree-children";
-      branch.setAttribute("role", "group");
-      branch.hidden = state.treeCollapsed;
-      const newest = groups[0]?.key ?? null;
-      for (const group of groups) {
-        const expanded = groupFolds.has(group.key)
-          ? groupFolds.get(group.key)
-          : group.key === newest;
-        const children = document.createElement("div");
-        children.className = "tree-children";
-        children.setAttribute("role", "group");
-        for (const {session} of group.sessions) {
-          children.appendChild(createListItem({
-            label: session.title || session.id,
-            icon: "session",
-            active: session.id === state.activeSession,
-            onClick: () => onOpenSession?.(session.id),
-          }));
-        }
-        branch.appendChild(createGroupRow({
-          label: group.day === null ? copy.rail.unknownTime : copy.rail.sessionDay(group.day),
-          expanded,
-          children,
-          onToggle: (open) => groupFolds.set(group.key, open),
-        }));
-      }
-      list.appendChild(createTreeRow({
-        label: copy.rail.sessionsRoot,
-        expanded: !state.treeCollapsed,
-        onToggle: () => store.setState({treeCollapsed: !store.getState().treeCollapsed}),
-        children: branch,
-      }));
-      return;
-    }
-
-    const branches = document.createElement("div");
-    branches.className = "tree-children";
-    branches.setAttribute("role", "group");
-    for (const rootNode of state.tree || []) {
+    const groups = groupSessions(state.sessions);
+    const branch = document.createElement("div");
+    branch.className = "tree-children";
+    branch.setAttribute("role", "group");
+    branch.hidden = state.treeCollapsed;
+    const newest = groups[0]?.key ?? null;
+    for (const group of groups) {
+      const expanded = groupFolds.has(group.key)
+        ? groupFolds.get(group.key)
+        : group.key === newest;
       const children = document.createElement("div");
       children.className = "tree-children";
       children.setAttribute("role", "group");
-      for (const child of rootNode.children || []) {
-        children.appendChild(renderNode(child, activeName, state.offline));
+      for (const {session} of group.sessions) {
+        children.appendChild(createListItem({
+          label: session.title || session.id,
+          icon: "session",
+          active: session.id === state.activeSession,
+          onClick: () => onOpenSession?.(session.id),
+        }));
       }
-      const expanded = rootFolds.has(rootNode.path) ? rootFolds.get(rootNode.path) : true;
-      branches.appendChild(createGroupRow({
-        label: rootNode.name,
-        icon: "folder",
+      branch.appendChild(createGroupRow({
+        label: group.day === null ? copy.rail.unknownTime : copy.rail.sessionDay(group.day),
         expanded,
         children,
-        onToggle: (open) => rootFolds.set(rootNode.path, open),
+        onToggle: (open) => groupFolds.set(group.key, open),
       }));
     }
-    const rootExpanded = rootFolds.has(WORKSPACE_ROOT) ? rootFolds.get(WORKSPACE_ROOT) : true;
-    list.appendChild(createGroupRow({
-      label: copy.rail.workspace,
-      icon: "module",
-      expanded: rootExpanded,
-      children: branches,
-      onToggle: (open) => rootFolds.set(WORKSPACE_ROOT, open),
+    list.appendChild(createTreeRow({
+      label: copy.rail.sessionsRoot,
+      expanded: !state.treeCollapsed,
+      onToggle: () => store.setState({treeCollapsed: !store.getState().treeCollapsed}),
+      children: branch,
     }));
   };
 

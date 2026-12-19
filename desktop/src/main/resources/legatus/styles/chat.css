@@ -9,7 +9,6 @@
     font-family: var(--font-ui), ui-monospace;
 }
 
-.editor,
 .assistant {
     transition: opacity var(--motion-slow) var(--ease-standard),
     transform var(--motion-slow) var(--ease-standard),

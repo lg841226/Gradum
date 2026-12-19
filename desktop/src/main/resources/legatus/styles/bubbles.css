@@ -96,6 +96,8 @@
     color: var(--text);
     background: var(--bg-canvas);
     border: 1px solid var(--border);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
     font-family: var(--font-code), ui-monospace;
 }
 

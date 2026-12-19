@@ -86,7 +86,7 @@ function setLive(canvas, spec, value) {
   canvas.style.setProperty(spec.cssVar, `calc(${value}px * var(--ui-scale))`);
 }
 
-export function mountSplitters(store, {canvas, dock, dockRow, dockMain, wide, panels}) {
+export function mountSplitters(store, {canvas, dockRow, panels}) {
   const siblings = {};
   for (const descriptor of panels) {
     siblings[descriptor.id] = descriptor;
@@ -94,16 +94,12 @@ export function mountSplitters(store, {canvas, dock, dockRow, dockMain, wide, pa
 
   const splitters = [];
   for (const descriptor of panels) {
-    const vertical = descriptor.side === "left" || descriptor.side === "right";
-    const splitter = createSplitter(
-      vertical ? "splitter-v" : "splitter-h",
-      vertical ? "vertical" : "horizontal",
-    );
+    const splitter = createSplitter("splitter-v", "vertical");
     if (descriptor.size.splitterClass) {
       splitter.classList.add(descriptor.size.splitterClass);
     }
 
-    (vertical ? dockRow : wide ? dockMain : dock).appendChild(splitter);
+    dockRow.appendChild(splitter);
     descriptor.splitter = splitter;
 
     splitter.addEventListener("pointerdown", (event) => {
@@ -120,16 +116,14 @@ export function mountSplitters(store, {canvas, dock, dockRow, dockMain, wide, pa
       };
       const min = resolve(descriptor.size.min, context);
       const max = resolve(descriptor.size.max, context);
-      const horizontal = descriptor.side === "bottom";
       const direction = descriptor.side === "left" ? 1 : -1;
       const rect = element.getBoundingClientRect();
-      const anchor = horizontal ? rect.bottom : descriptor.side === "left" ? rect.left : rect.right;
-      const position = (moveEvent) => (horizontal ? moveEvent.clientY : moveEvent.clientX);
+      const anchor = descriptor.side === "left" ? rect.left : rect.right;
       let value = context.state[descriptor.size.key] ?? descriptor.size.default;
       let moved = false;
 
-      dragPointer(horizontal ? "row-resize" : "col-resize", (moveEvent) => {
-        value = clamp(direction * (position(moveEvent) - anchor) / scale, min, max);
+      dragPointer("col-resize", (moveEvent) => {
+        value = clamp(direction * (moveEvent.clientX - anchor) / scale, min, max);
         setLive(canvas, descriptor.size, value);
         moved = true;
       }, () => {

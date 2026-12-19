@@ -4,7 +4,7 @@ import {createSegmented, setSegmentedValue} from "../ui/components/segmented.js"
 import {createSelect} from "../ui/components/select.js";
 import {createSwitch, setSwitchValue} from "../ui/components/switch.js";
 import {copy} from "../ui/copy.js";
-import {ACCENTS, DEFAULT_ACCENT, EDITOR_THEMES} from "../core/theme.js";
+import {ACCENTS, DEFAULT_ACCENT} from "../core/theme.js";
 import {applyCodeFontFamily, CODE_FONT_FAMILIES, defaultFontFamily, remeasureAfterFonts,} from "../core/fonts.js";
 
 const SCALES = [0.9, 1, 1.1, 1.25];
@@ -92,7 +92,7 @@ export function mountSettings(store, {canvas, theme}) {
   });
 
   const codeFontSelect = createSelect({
-    label: constraints.editor.codeFont,
+    label: constraints.code.codeFont,
     options: CODE_FONT_SIZES.map((value) => ({
       value,
       label: constraints.value.pixels(value),
@@ -103,7 +103,7 @@ export function mountSettings(store, {canvas, theme}) {
   });
 
   const codeFamilyPicker = createSelect({
-    label: constraints.editor.codeFontFamily,
+    label: constraints.code.codeFontFamily,
     options: CODE_FONT_FAMILIES.map((family) => ({
       value: family,
       label: family,
@@ -119,7 +119,7 @@ export function mountSettings(store, {canvas, theme}) {
   };
 
   const lineHeightSelect = createSelect({
-    label: constraints.editor.lineHeight,
+    label: constraints.code.lineHeight,
     options: CODE_LINE_HEIGHTS.map((value) => ({
       value,
       label: constraints.value.multiple(value),
@@ -127,12 +127,6 @@ export function mountSettings(store, {canvas, theme}) {
     value: store.getState().codeLineHeight ?? 1.5,
     portal: canvas,
     onChange: (value) => store.setState({codeLineHeight: Number(value)}),
-  });
-
-  const ligaturesSwitch = createSwitch({
-    label: constraints.editor.ligatures,
-    checked: store.getState().codeLigatures !== false,
-    onChange: (value) => store.setState({codeLigatures: value}),
   });
 
   const accentSelect = createSelect({
@@ -149,27 +143,9 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => store.setState({glowEnabled: value}),
   });
 
-  const editorThemeOptions = (custom) => [
-    {value: "auto", label: constraints.appearance.editorThemeFollow},
-    ...EDITOR_THEMES.map(({id, themeWord, label}) => ({
-      value: id,
-      label: themeWord ? copy.theme[themeWord] : label,
-    })),
-    ...custom.map((name) => ({value: name, label: name})),
-  ];
-
-  const editorThemeSelect = createSelect({
-    label: constraints.appearance.editorTheme,
-    options: editorThemeOptions(store.getState().editorThemes ?? []),
-    value: store.getState().editorTheme ?? "auto",
-    portal: canvas,
-    onChange: (value) => store.setState({editorTheme: value}),
-  });
-
   const selects = [
     scaleSelect,
     accentSelect,
-    editorThemeSelect,
     uiFontSelect,
     codeFontSelect,
     codeFamilyPicker,
@@ -193,35 +169,6 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => theme.setMode(value),
   });
 
-  const indentSwitch = createSwitch({
-    label: constraints.editor.indentGuides,
-    checked: store.getState().indentGuides !== false,
-    onChange: (value) => store.setState({indentGuides: value}),
-  });
-
-  const minimapSwitch = createSwitch({
-    label: constraints.editor.minimap,
-    checked: !store.getState().minimapHidden,
-    onChange: (value) => store.setState({minimapHidden: !value}),
-  });
-
-  const startupViewGroup = createSegmented({
-    label: constraints.appearance.startupView,
-    options: [
-      {value: "last", label: constraints.appearance.startupLast},
-      {value: "developer", label: constraints.appearance.startupDeveloper},
-      {value: "agent", label: constraints.appearance.startupAgent},
-    ],
-    value: store.getState().startupView ?? "last",
-    onChange: (value) => store.setState({startupView: value}),
-  });
-
-  const restoreFileSwitch = createSwitch({
-    label: constraints.appearance.restoreFile,
-    checked: store.getState().restoreFile !== false,
-    onChange: (value) => store.setState({restoreFile: value}),
-  });
-
   const performanceSwitch = createSwitch({
     label: constraints.appearance.performanceMode,
     checked: store.getState().performanceMode === true,
@@ -236,81 +183,28 @@ export function mountSettings(store, {canvas, theme}) {
       : {rememberSize: false, settingsW: null, settingsH: null, settingsX: null, settingsY: null}),
   });
 
-  const wideLayoutSwitch = createSwitch({
-    label: constraints.appearance.wideLayout,
-    checked: store.getState().wideLayout === true,
-    onChange: (value) => store.setState({wideLayout: value}),
-  });
-
   const appearance = document.createElement("div");
   appearance.className = "settings-category";
   appearance.append(
-    createCard(constraints.appearance.startupGroup, [
-      createRow(constraints.appearance.startupView, constraints.appearance.startupViewDetail, startupViewGroup),
-      createRow(constraints.appearance.restoreFile, constraints.appearance.restoreFileDetail, restoreFileSwitch),
-    ]),
     createCard(constraints.appearance.interfaceGroup, [
       createRow(constraints.appearance.theme, "", themeGroup),
       createRow(constraints.appearance.accentColor, constraints.appearance.accentColorDetail, accentSelect.element),
-      createRow(constraints.appearance.editorTheme, constraints.appearance.editorThemeDetail, editorThemeSelect.element),
       createRow(constraints.appearance.scale, constraints.appearance.scaleDetail, scaleSelect.element),
       createRow(constraints.appearance.interfaceFont, constraints.appearance.interfaceFontDetail, uiFontSelect.element),
       createRow(constraints.appearance.backgroundGlow, constraints.appearance.backgroundGlowDetail, glowSwitch),
     ]),
+    createCard(constraints.code.codeGroup, [
+      createRow(constraints.code.codeFont, constraints.code.codeFontDetail, codeFontSelect.element),
+      createRow(
+        constraints.code.codeFontFamily,
+        constraints.code.codeFontFamilyDetail,
+        codeFamilyPicker.element,
+      ),
+      createRow(constraints.code.lineHeight, constraints.code.lineHeightDetail, lineHeightSelect.element),
+    ]),
     createCard(constraints.appearance.behaviorGroup, [
       createRow(constraints.appearance.performanceMode, constraints.appearance.performanceModeDetail, performanceSwitch),
       createRow(constraints.appearance.rememberSize, constraints.appearance.rememberSizeDetail, rememberSizeSwitch),
-      createRow(constraints.appearance.wideLayout, constraints.appearance.wideLayoutDetail, wideLayoutSwitch),
-    ]),
-  );
-
-  // ---- Editor -----------------------------------------------------------
-
-  const tabGroup = createSegmented({
-    label: constraints.editor.tabWidth,
-    options: [2, 4].map((value) => ({value, label: String(value)})),
-    value: store.getState().tabWidth,
-    onChange: (value) => store.setState({tabWidth: Number(value)}),
-  });
-
-  const completionSwitch = createSwitch({
-    label: constraints.editor.completion,
-    checked: store.getState().completionAuto !== false,
-    onChange: (value) => store.setState({completionAuto: value}),
-  });
-
-  const pairsSwitch = createSwitch({
-    label: constraints.editor.highlightPairs,
-    checked: store.getState().highlightPairs !== false,
-    onChange: (value) => store.setState({highlightPairs: value}),
-  });
-
-  const activeLineSwitch = createSwitch({
-    label: constraints.editor.highlightCurrentLine,
-    checked: store.getState().highlightCurrentLine !== false,
-    onChange: (value) => store.setState({highlightCurrentLine: value}),
-  });
-
-  const editor = document.createElement("div");
-  editor.className = "settings-category";
-  editor.append(
-    createCard(constraints.editor.displayGroup, [
-      createRow(constraints.editor.codeFont, constraints.editor.codeFontDetail, codeFontSelect.element),
-      createRow(
-        constraints.editor.codeFontFamily,
-        constraints.editor.codeFontFamilyDetail,
-        codeFamilyPicker.element,
-      ),
-      createRow(constraints.editor.lineHeight, constraints.editor.lineHeightDetail, lineHeightSelect.element),
-      createRow(constraints.editor.ligatures, constraints.editor.ligaturesDetail, ligaturesSwitch),
-      createRow(constraints.editor.tabWidth, constraints.editor.tabWidthDetail, tabGroup),
-      createRow(constraints.editor.indentGuides, constraints.editor.indentGuidesDetail, indentSwitch),
-      createRow(constraints.editor.minimap, constraints.editor.minimapDetail, minimapSwitch),
-    ]),
-    createCard(constraints.editor.behaviorGroup, [
-      createRow(constraints.editor.completion, constraints.editor.completionDetail, completionSwitch),
-      createRow(constraints.editor.highlightPairs, constraints.editor.highlightPairsDetail, pairsSwitch),
-      createRow(constraints.editor.highlightCurrentLine, constraints.editor.highlightCurrentLineDetail, activeLineSwitch),
     ]),
   );
 
@@ -337,13 +231,12 @@ export function mountSettings(store, {canvas, theme}) {
 
   const categories = [
     {id: "appearance", label: constraints.categories.appearance, icon: "theme-light", panel: appearance},
-    {id: "editor", label: constraints.categories.editor, icon: "edit", panel: editor},
     {id: "about", label: constraints.categories.about, icon: "info-outline", panel: about},
   ];
 
   const navItems = new Map();
   for (const group of [
-    {label: constraints.groups.settings, ids: ["appearance", "editor"]},
+    {label: constraints.groups.settings, ids: ["appearance"]},
     {label: constraints.groups.system, ids: ["about"]},
   ]) {
     const groupLabel = document.createElement("div");
@@ -475,22 +368,6 @@ export function mountSettings(store, {canvas, theme}) {
     }
   };
 
-  let appliedEditorTheme = null;
-  let editorThemesKey = null;
-
-  const applyEditorTheme = (state) => {
-    const value = state.editorTheme ?? "auto";
-    if (value === appliedEditorTheme) {
-      return;
-    }
-    appliedEditorTheme = value;
-    if (value === "auto") {
-      delete canvas.dataset.editorTheme;
-    } else {
-      canvas.dataset.editorTheme = value;
-    }
-  };
-
   let appliedScale = "";
 
   const applyScale = (state) => {
@@ -499,7 +376,6 @@ export function mountSettings(store, {canvas, theme}) {
       state.uiFontSize ?? UI_FONT_BASE,
       state.codeFontSize ?? CODE_FONT_BASE,
       state.codeLineHeight ?? 1.5,
-      state.tabWidth ?? 4,
     ].join(":");
     if (key === appliedScale) {
       return;
@@ -517,27 +393,7 @@ export function mountSettings(store, {canvas, theme}) {
       String((state.codeFontSize ?? CODE_FONT_BASE) / CODE_FONT_BASE),
     );
     canvas.style.setProperty("--code-line-height", String(state.codeLineHeight ?? 1.5));
-    canvas.style.setProperty("--tab-width", String(state.tabWidth ?? 4));
 
-    if (!booting) {
-      window.dispatchEvent(new Event("resize"));
-    }
-  };
-
-  let appliedLigatures = null;
-
-  const applyLigatures = (state) => {
-    const off = state.codeLigatures === false;
-    if (off === appliedLigatures) {
-      return;
-    }
-    const booting = appliedLigatures === null;
-    appliedLigatures = off;
-    if (off) {
-      canvas.dataset.ligatures = "off";
-    } else {
-      delete canvas.dataset.ligatures;
-    }
     if (!booting) {
       window.dispatchEvent(new Event("resize"));
     }
@@ -585,8 +441,6 @@ export function mountSettings(store, {canvas, theme}) {
   };
 
   const refreshSegmented = () => {
-    setSegmentedValue(startupViewGroup, store.getState().startupView ?? "last");
-    setSegmentedValue(tabGroup, store.getState().tabWidth ?? 4);
     setSegmentedValue(themeGroup, theme.preference());
   };
 
@@ -599,11 +453,9 @@ export function mountSettings(store, {canvas, theme}) {
   const sync = (state) => {
     applyFonts(state);
     applyScale(state);
-    applyLigatures(state);
     applyMotion(state);
     applyAccent(state);
     applyGlow(state);
-    applyEditorTheme(state);
     applyNavCollapsed(state);
 
     scaleSelect.setValue(state.uiScale ?? 1);
@@ -612,26 +464,10 @@ export function mountSettings(store, {canvas, theme}) {
     lineHeightSelect.setValue(state.codeLineHeight ?? 1.5);
     syncCodeFamily(state);
     accentSelect.setValue(state.accentColor ?? DEFAULT_ACCENT);
-    const customThemes = state.editorThemes ?? [];
-    const themesKey = customThemes.join("|");
-    if (themesKey !== editorThemesKey) {
-      editorThemesKey = themesKey;
-      editorThemeSelect.setOptions(editorThemeOptions(customThemes), state.editorTheme ?? "auto");
-    } else {
-      editorThemeSelect.setValue(state.editorTheme ?? "auto");
-    }
     setSwitchValue(glowSwitch, state.glowEnabled !== false);
     refreshSegmented();
-    setSwitchValue(restoreFileSwitch, state.restoreFile !== false);
     setSwitchValue(performanceSwitch, state.performanceMode === true);
     setSwitchValue(rememberSizeSwitch, state.rememberSize !== false);
-    setSwitchValue(wideLayoutSwitch, state.wideLayout === true);
-    setSwitchValue(indentSwitch, state.indentGuides !== false);
-    setSwitchValue(minimapSwitch, !state.minimapHidden);
-    setSwitchValue(completionSwitch, state.completionAuto !== false);
-    setSwitchValue(pairsSwitch, state.highlightPairs !== false);
-    setSwitchValue(activeLineSwitch, state.highlightCurrentLine !== false);
-    setSwitchValue(ligaturesSwitch, state.codeLigatures !== false);
   };
 
   const syncTheme = ({preference}) => setSegmentedValue(themeGroup, preference);

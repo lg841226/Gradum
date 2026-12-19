@@ -1,5 +1,4 @@
 import {createButton, createIconButton} from "../ui/components/button.js";
-import {createSegmented, setSegmentedValue} from "../ui/components/segmented.js";
 import {createIcon} from "../ui/components/icon.js";
 import {copy} from "../ui/copy.js";
 import {isFloatLayout} from "./floatPanels.js";
@@ -8,42 +7,13 @@ import {SLOT_ICONS, slotEffectiveOpen, SLOTS} from "./slots.js";
 export function mountMenubar(store, {
   canvas,
   panelMenus = [],
-  onRun,
-  onBuild,
   onToggleSplit,
   onToggleSettings,
 }) {
   const bar = document.createElement("nav");
   bar.className = "menubar";
 
-  const modes = [
-    {
-      name: "developer",
-      label: copy.control.developer,
-      select: () => ({chatOpen: false}),
-    },
-    {
-      name: "agent",
-      label: copy.control.agent,
-      select: () => ({chatOpen: true}),
-    },
-  ];
-
   const views = [...panelMenus].sort((left, right) => left.order - right.order);
-
-  const modesGroup = createSegmented({
-    className: "menubar-group menubar-modes",
-    options: modes.map((mode) => ({value: mode.name, label: mode.label})),
-    value: store.getState().chatOpen === true ? "agent" : "developer",
-    onChange: (name) => {
-      const mode = modes.find((entry) => entry.name === name);
-      if (!mode) {
-        return;
-      }
-      store.setState(mode.select());
-      closeNav();
-    },
-  });
 
   const viewsGroup = document.createElement("div");
   viewsGroup.className = "menubar-group menubar-views";
@@ -75,32 +45,6 @@ export function mountMenubar(store, {
     if (bar.classList.contains("nav-open") && !bar.contains(event.target)) closeNav();
   });
 
-  const widget = document.createElement("div");
-  widget.className = "run-widget";
-
-  const widgetName = document.createElement("span");
-  widgetName.className = "run-widget-name";
-
-  const buildButton = createIconButton({
-    icon: "build",
-    tooltip: copy.tooltip.build,
-    onClick: () => onBuild?.(),
-  });
-
-  const runButton = createIconButton({
-    icon: "run",
-    tooltip: copy.tooltip.run,
-    onClick: () => onRun?.(),
-  });
-
-  const actions = document.createElement("div");
-  actions.className = "run-widget-actions";
-  actions.append(buildButton, runButton);
-
-  let widgetIconName = "kotlin";
-  let widgetIcon = createIcon({name: widgetIconName});
-  widget.append(widgetIcon, widgetName, actions);
-
   const agentWidget = document.createElement("div");
   agentWidget.className = "run-widget agent-widget";
 
@@ -118,13 +62,6 @@ export function mountMenubar(store, {
   agentName.className = "agent-widget-name";
 
   agentWidget.append(agentRepo, agentSep, agentMark, agentName);
-
-  const minimapButton = createIconButton({
-    icon: "minimap",
-    tooltip: copy.tooltip.hideMinimap,
-    onClick: () => store.setState({minimapHidden: !store.getState().minimapHidden}),
-  });
-  minimapButton.hidden = isFloatLayout();
 
   const splitButton = createIconButton({
     icon: "split",
@@ -167,18 +104,11 @@ export function mountMenubar(store, {
 
   const rightGroup = document.createElement("div");
   rightGroup.className = "menubar-group menubar-right";
-  rightGroup.append(
-    minimapButton,
-    splitButton,
-    splitDownButton,
-    settingsButton,
-    modesGroup,
-  );
+  rightGroup.append(splitButton, splitDownButton, settingsButton);
 
-  bar.append(navToggle, leftGroup, widget, agentWidget, rightGroup);
+  bar.append(navToggle, leftGroup, agentWidget, rightGroup);
   canvas.appendChild(bar);
 
-  let busyKey = null;
   let agentBusyShown = false;
   let markTimer = null;
 
@@ -227,17 +157,27 @@ export function mountMenubar(store, {
   }
 
   const render = (state) => {
-    const activeMode = state.chatOpen === true ? "agent" : "developer";
-    setSegmentedValue(modesGroup, activeMode);
     for (const item of items) {
-      item.button.hidden = !item.modes.includes(activeMode);
-      const pressed = (item.pressed ? item.pressed(state) : item.name === state.view)
-        && !item.button.hidden;
+      item.button.hidden = !item.modes.includes("agent");
+      const pressed = (item.pressed ? item.pressed(state) : false) && !item.button.hidden;
       item.button.setAttribute("aria-pressed", pressed ? "true" : "false");
     }
 
-    widget.hidden = activeMode === "agent";
-    agentWidget.hidden = activeMode !== "agent";
+    const splittable = state.chatSplittable === true;
+    const splitOn = state.chatSplit === true;
+    const splitDir = state.chatSplitDirection === "down" ? "down" : "right";
+    splitButton.disabled = !splittable;
+    splitDownButton.disabled = !splittable;
+    setToggle(
+      splitButton,
+      splitOn && splitDir === "right",
+      splitOn && splitDir === "right" ? copy.tooltip.unsplit : copy.tooltip.split,
+    );
+    setToggle(
+      splitDownButton,
+      splitOn && splitDir === "down",
+      splitOn && splitDir === "down" ? copy.tooltip.unsplit : copy.tooltip.splitDown,
+    );
 
     const repo = state.projectRoot ? basename(state.projectRoot) : "";
     if (agentRepo.textContent !== repo) {
@@ -274,65 +214,10 @@ export function mountMenubar(store, {
       agentName.textContent = sessionLabel;
     }
 
-    const activeName = state.docs.find((doc) => doc.id === state.activeId)?.name ?? "";
-    const label = activeName ? widgetLabel(activeName) : copy.status.noSkill;
-    if (widgetName.textContent !== label) {
-      widgetName.textContent = label;
-    }
-
-    const iconName = /\.css$/i.test(activeName) ? "css" : "kotlin";
-    if (iconName !== widgetIconName) {
-      widgetIconName = iconName;
-      const fresh = createIcon({name: iconName});
-      widgetIcon.replaceWith(fresh);
-      widgetIcon = fresh;
-    }
-
-    const activeTask = state.busy ? state.busyTask : null;
-    if (activeTask !== busyKey) {
-      busyKey = activeTask;
-      buildButton.classList.toggle("is-busy", activeTask === "build");
-      runButton.classList.toggle("is-busy", activeTask === "run");
-
-      const buildIcon = activeTask === "build" ? "spinner" : "build";
-      const runIcon = activeTask === "run" ? "spinner" : "run";
-      buildButton.replaceChildren(createIcon({name: buildIcon}));
-      runButton.replaceChildren(createIcon({name: runIcon}));
-    }
-
-    const actionable = Boolean(activeName) && !state.busy && !state.reader;
-    buildButton.disabled = !actionable;
-    runButton.disabled = !actionable;
-
-    const chatMode = state.chatOpen === true;
-    const direction = (chatMode ? state.chatSplitDirection : state.splitDirection) === "down"
-      ? "down"
-      : "right";
-    const splitOn = chatMode ? Boolean(state.chatSplit) : Boolean(state.split) && Boolean(activeName);
-    const splitRightOn = splitOn && direction === "right";
-    const splitDownOn = splitOn && direction === "down";
-
-    splitButton.disabled = !chatMode && !activeName;
-    splitDownButton.disabled = !chatMode && !activeName;
-    setToggle(splitButton, splitRightOn, splitRightOn ? copy.tooltip.unsplit : copy.tooltip.split);
-    setToggle(
-      splitDownButton,
-      splitDownOn,
-      splitDownOn ? copy.tooltip.unsplit : copy.tooltip.splitDown,
-    );
-
-    minimapButton.disabled = !activeName;
-    setToggle(
-      minimapButton,
-      !state.minimapHidden,
-      state.minimapHidden ? copy.tooltip.showMinimap : copy.tooltip.hideMinimap,
-    );
-
-    const floating = isFloatLayout();
     for (const {slot, button} of slotButtons) {
       setToggle(
         button,
-        slotEffectiveOpen(state, slot, floating),
+        slotEffectiveOpen(state, slot),
         copy.tooltip[`slot${slot.id[0].toUpperCase()}${slot.id.slice(1)}`],
       );
     }
@@ -382,18 +267,4 @@ function underlineMnemonic(button, index) {
 
 function basename(path) {
   return path.split("/").filter(Boolean).pop() ?? path;
-}
-
-const SKILL_TAG = /skill(?=\d|\W|$)/gi;
-
-function displayName(name) {
-  return basename(name).replace(/\.[^.]+$/, "").replace(SKILL_TAG, "");
-}
-
-function widgetLabel(name) {
-  const base = displayName(name);
-  if (/\.css$/i.test(name)) {
-    return `${base.charAt(0).toUpperCase()}${base.slice(1)} Stylesheet`;
-  }
-  return base;
 }

@@ -1,6 +1,6 @@
 // The command layer sits between the container and the host: the host registers
 // what a command is, this module decides whether a key event reaches it. The
-// listener lives on the editor container, never on window, so embedding cannot
+// listener lives on the app canvas, never on window, so embedding cannot
 // steal a shortcut from the surrounding page.
 //
 // Priority is fixed in two rules: an event an edit surface already consumed
@@ -19,11 +19,7 @@ function isTextEntry(target) {
   if (!(target instanceof Element)) {
     return false;
   }
-  const field = target.closest(TEXT_ENTRY);
-  if (!field) {
-    return false;
-  }
-  return !field.classList.contains("source");
+  return target.closest(TEXT_ENTRY) !== null;
 }
 
 function matches(event, combination) {
@@ -55,14 +51,12 @@ function matches(event, combination) {
   return event.key.toLowerCase() === key;
 }
 
-export function mountCommands(root, commands, {store, getActiveDoc, getContext}) {
+export function mountCommands(root, commands, {store}) {
   const list = commands.filter((command) => command && command.id);
 
   function contextOf(extra) {
     return {
-      ...getContext(),
       state: store.getState(),
-      getActiveDoc,
       ...extra,
     };
   }
@@ -84,7 +78,7 @@ export function mountCommands(root, commands, {store, getActiveDoc, getContext})
         continue;
       }
       const enabled = command.enabled
-        ? command.enabled({state, getActiveDoc, target: event.target, isTextEntry: textEntry, event})
+        ? command.enabled({state, target: event.target, isTextEntry: textEntry, event})
         : true;
       if (!enabled) {
         continue;

@@ -158,14 +158,6 @@ export const icons = {
     + 'C1.5 12.8284 2.17157 13.5 3 13.5H6C6.82843 13.5 7.5 12.8284 7.5 12V4Z"'
     + ' stroke="currentColor" stroke-width="1"/>',
 
-  panelBottom: '<path d="M2 2.5C2 2.22386 2.22386 2 2.5 2L13.5 2C13.7761 2 14 2.22386 14 2.5'
-    + 'C14 2.77614 13.7761 3 13.5 3L2.5 3C2.22386 3 2 2.77614 2 2.5Z" fill="currentColor" stroke="none"/>'
-    + '<path d="M2 5.5C2 5.22386 2.22386 5 2.5 5L13.5 5C13.7761 5 14 5.22386 14 5.5'
-    + 'C14 5.77614 13.7761 6 13.5 6L2.5 6C2.22386 6 2 5.77614 2 5.5Z" fill="currentColor" stroke="none"/>'
-    + '<path d="M12 8.5C12.8284 8.5 13.5 9.17157 13.5 10L13.5 12C13.5 12.8284 12.8284 13.5 12 13.5'
-    + 'L4 13.5C3.17157 13.5 2.5 12.8284 2.5 12L2.5 10C2.5 9.17157 3.17157 8.5 4 8.5L12 8.5Z"'
-    + ' stroke="currentColor" stroke-width="1"/>',
-
   panelRight: '<rect x="1" y="3" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'
     + '<rect x="1" y="6" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'
     + '<rect x="1" y="9" width="5" height="1" rx="0.5" fill="currentColor" stroke="none"/>'

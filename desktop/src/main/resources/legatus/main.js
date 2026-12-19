@@ -1,30 +1,20 @@
-import {copy} from "./ui/copy.js";
-import {formatTime} from "./core/dom.js";
-import {activeDoc, createStore} from "./core/store.js";
-import {HttpError, watchConnection} from "./data/http.js";
-import {buildSkill} from "./data/skillsApi.js";
-import {deploySkill, fetchDirectory, fetchTree, filePaths, readFile, writeFile} from "./data/workspaceApi.js";
-import {createEditor} from "./createEditor.js";
-import {mountCompact} from "./features/compact.js";
-import {mountConsole} from "./features/console.js";
+import {createStore} from "./core/store.js";
+import {watchConnection} from "./data/http.js";
+import {fetchDirectory, fetchTree, filePaths, readFile} from "./data/workspaceApi.js";
+import {mountCommands} from "./features/commands.js";
 import {mountMenubar} from "./features/menubar.js";
-import {mountMinimap} from "./features/minimap.js";
 import {mountMonitor} from "./features/monitor.js";
 import {mountOffline} from "./features/offline.js";
 import {mountSettings} from "./features/settings.js";
 import {mountStatusBar} from "./features/statusbar.js";
 import {createPanelRegistry, mountPanelRegistry} from "./features/panelRegistry.js";
 import {mountTooltip} from "./ui/components/tooltip.js";
-import {mountDiagnostics} from "./features/diagnostics.js";
 import {createLayoutWriter, loadLayout} from "./core/persistence.js";
 import {createInitialState} from "./core/schema.js";
-import {EDITOR_THEMES} from "./core/theme.js";
+import {createTheme} from "./core/theme.js";
 import {applyCodeFontFamily, remeasureAfterFonts} from "./core/fonts.js";
 import {STORAGE_KEYS} from "./core/storageKeys.js";
 import {readStorage} from "./core/storage.js";
-
-const DEFAULT_SKILL = "skills/HelloSkill.kt";
-
 
 const bootUrl = new URL(location.href);
 
@@ -46,7 +36,6 @@ async function reloadUserStyles(paths, prune = false) {
     }
   }
 
-  const found = new Set();
   await Promise.all(cssPaths.map(async (path) => {
     let node = userStyles.get(path);
     if (!node) {
@@ -59,19 +48,10 @@ async function reloadUserStyles(paths, prune = false) {
       const source = await readFile(path);
       if (source !== null) {
         node.textContent = source;
-        for (const match of source.matchAll(/\[data-editor-theme=["']([^"']+)["']]/g)) {
-          found.add(match[1]);
-        }
       }
     } catch (_error) {
     }
   }));
-
-  for (const builtIn of ["auto", ...EDITOR_THEMES.map((theme) => theme.id)]) {
-    found.delete(builtIn);
-  }
-
-  store.setState({editorThemes: [...found]});
 }
 
 const canvas = document.getElementById("canvas");
@@ -79,17 +59,12 @@ const canvas = document.getElementById("canvas");
 const readerMark = document.documentElement.getAttribute("data-reader");
 
 const layout = loadLayout();
-const startupMode = layout.startupView === "developer"
-  ? {chatOpen: false}
-  : layout.startupView === "agent"
-    ? {chatOpen: true}
-    : {};
 
 const store = createStore({
   ...createInitialState(),
   projectRoot: readStorage(STORAGE_KEYS.projectRoot, ""),
   ...layout,
-  ...startupMode,
+  chatOpen: true,
   authed: readerMark === null,
   reader: readerMark !== null,
 });
@@ -100,74 +75,7 @@ store.subscribe(createLayoutWriter());
 
 applyCodeFontFamily(canvas, store.getState());
 
-const starter = document.getElementById("starterTemplate")?.textContent ?? "";
-
-const documents = {
-  async open(path) {
-    try {
-      const source = await readFile(path);
-      return {source: source === null ? starter : source};
-    } catch (error) {
-      if (error instanceof HttpError) {
-        const text = error.status === 401 || error.status === 403
-          ? copy.status.unauthorized
-          : copy.status.loadFailed(path, error.detail);
-        return {error: text};
-      }
-      return {error: copy.status.unreachable};
-    }
-  },
-  create({files, names}) {
-    let index = 1;
-    while (files.includes(`skills/NewSkill${index}.kt`) || names.includes(`skills/NewSkill${index}.kt`)) {
-      index++;
-    }
-    return {name: `skills/NewSkill${index}.kt`, source: starter};
-  },
-  rename(rawName, currentPath) {
-    const raw = String(rawName).trim();
-    if (!raw) {
-      return null;
-    }
-
-    const currentRoot = String(currentPath || DEFAULT_SKILL).split("/")[0];
-    const slash = raw.indexOf("/");
-    const root = slash >= 0 ? raw.slice(0, slash) : currentRoot;
-    const relative = (slash >= 0 ? raw.slice(slash + 1) : raw).trim();
-
-    if (root === "skills") {
-      const bare = relative.replace(/\.kt$/, "");
-      return /^[A-Za-z_][A-Za-z0-9_]*$/.test(bare) ? `skills/${bare}.kt` : null;
-    }
-
-    if (root === "ui") {
-      const parts = relative.split("/");
-      if (!relative || relative.includes("\\")
-        || parts.some((part) => !part || part === "." || part === "..")) {
-        return null;
-      }
-      return `ui/${relative}`;
-    }
-    return null;
-  },
-  async save(path, source) {
-    const root = String(path).split("/")[0];
-    const result = root === "skills"
-      ? await deploySkill(path, source)
-      : await writeFile(path, source);
-    if (root !== "skills" && result.ok && path.toLowerCase().endsWith(".css")) {
-      await reloadUserStyles([path]);
-    }
-    return result;
-  },
-  build: (path, source) => buildSkill(path.slice("skills/".length), source),
-  list: fetchTree,
-};
-
-const getActiveDoc = activeDoc;
-
 let assistant = null;
-const hasDocument = ({getActiveDoc: resolve, state}) => !state.reader && Boolean(resolve(state));
 
 const commands = [
   {
@@ -176,58 +84,10 @@ const commands = [
     enabled: ({state, isTextEntry}) => state.chatOpen && !isTextEntry,
     run: () => assistant.newChat(),
   },
-  {
-    id: "new-document",
-    keys: ["Mod+N"],
-    enabled: ({state, isTextEntry}) => !state.chatOpen && !state.reader && !isTextEntry,
-    run: ({tabs}) => tabs.create(),
-  },
-  {
-    id: "close-document",
-    keys: ["Mod+W"],
-    enabled: (context) => !context.isTextEntry && hasDocument(context),
-    run: ({tabs}) => tabs.closeActive(),
-  },
-  {
-    id: "show-problems",
-    keys: ["Mod+1"],
-    run: ({showPanel}) => showPanel?.("problems"),
-  },
-  {
-    id: "show-output",
-    keys: ["Mod+2"],
-    run: ({showPanel}) => showPanel?.("output"),
-  },
-  {
-    id: "run",
-    keys: ["Mod+Enter"],
-    enabled: (context) => !context.isTextEntry && hasDocument(context),
-    run: ({editor}) => void editor.run(),
-  },
-  {
-    id: "build",
-    keys: [],
-    enabled: (context) => !context.isTextEntry && hasDocument(context),
-    run: ({editor}) => void editor.build(),
-  },
-  {
-    id: "refresh-files",
-    keys: [],
-    run: () => {
-      documents.list()
-        .then((tree) => {
-          const files = filePaths(tree);
-          store.setState({tree, files});
-          return reloadUserStyles(files, true);
-        })
-        .catch(() => {
-        });
-    },
-  },
 ];
 
 try {
-  mountCompact(store, {canvas});
+  canvas.classList.add("canvas");
 
   const dock = document.createElement("div");
   dock.className = "dock";
@@ -239,76 +99,37 @@ try {
   dock.appendChild(dockRow);
   canvas.appendChild(dock);
 
-  let tabs = null;
   const panels = mountPanelRegistry(store, {
     canvas,
-    dock,
     dockRow,
     dockMain,
     panels: createPanelRegistry({
       store,
-      onOpen: (name) => void tabs?.open(name),
-      onCreateSkill: () => tabs?.create(),
       onCreateSession: () => assistant?.newChat(),
       onOpenSession: (id) => assistant?.openSession(id),
       listDirectory: (path) => fetchDirectory(store.getState().projectRoot, path),
       onPick: (path) => assistant?.insertPath(path),
-      onOpenFile: (path) => {
-        if (path.startsWith("skills/") || path.startsWith("ui/")) {
-          void tabs?.open(path);
-        }
-      },
+      onOpenFile: (path) => assistant?.insertPath(path),
     }),
   });
-  const editor = createEditor(store, {
-    canvas,
-    dockRow,
-    dockMain,
-    showPanel: (name) => panels.api.slotLeft.show(name),
-    documents,
-    getActiveDoc,
-    commands,
-  });
-  tabs = editor.tabs;
   assistant = panels.api.assistant;
 
-  mountDiagnostics(store, {body: panels.api.slotLeft.problemsBody, editor, getActiveDoc});
-  mountConsole(store, {body: panels.api.slotLeft.outputBody});
-  for (const pane of editor.panes) {
-    mountMinimap(store, {
-      container: pane.main,
-      source: pane.source,
-      highlightCode: pane.highlightCode,
-      getActiveDoc,
-      pane,
-    });
-  }
+  const theme = createTheme(canvas);
+  theme.start();
 
-  const settings = mountSettings(store, {canvas, theme: editor.theme});
+  mountCommands(canvas, commands, {store});
+
+  const settings = mountSettings(store, {canvas, theme});
   mountMenubar(store, {
     canvas,
     panelMenus: panels.menus,
-    onRun: () => editor.commands.run("run"),
-    onBuild: () => editor.commands.run("build"),
-    onToggleSplit: (direction) => {
-      const state = store.getState();
-      if (state.chatOpen === true) {
-        const next = direction === "down" ? "down" : "right";
-        assistant.setSplit(
-          !(Boolean(state.chatSplit) && state.chatSplitDirection === next),
-          next,
-        );
-        return;
-      }
-      editor.toggleSplit(direction);
-    },
+    onToggleSplit: (direction) => assistant?.toggleSplit(direction),
     onToggleSettings: () => settings.toggle(),
   });
 
   const sessionRemaining = document.documentElement.getAttribute("data-session-remaining");
   const statusBar = mountStatusBar(store, {
     canvas,
-    getActiveDoc,
     scope: document.documentElement.getAttribute("data-session-scope"),
     sessionRemaining: sessionRemaining === null ? null : Number(sessionRemaining),
   });
@@ -327,15 +148,14 @@ try {
   window.visualViewport?.addEventListener("resize", pinScroll);
   window.addEventListener("scroll", pinScroll, {passive: true});
 
-  store.setState({
-    log: [...store.getState().log, {time: formatTime(), message: copy.log.ready(), tone: null}],
-  });
-
-  editor.commands.run("refresh-files");
-
-  if (store.getState().restoreFile !== false) {
-    void tabs.open(store.getState().openFile || DEFAULT_SKILL);
-  }
+  fetchTree()
+    .then((tree) => {
+      const files = filePaths(tree);
+      store.setState({files});
+      return reloadUserStyles(files, true);
+    })
+    .catch(() => {
+    });
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => canvas.classList.remove("is-booting"));
