@@ -16,8 +16,9 @@ export function createChat({messages, askSlot, onRetry, onOpenFile}) {
   });
 
   return {
-    beginUserTurn(text) {
-      view.apply(model.beginTurn(text, Date.now()));
+    beginUserTurn(text, at) {
+      const stamp = Number.isFinite(at) && at > 0 ? at : Date.now();
+      view.apply(model.beginTurn(text, stamp));
     },
 
     handleEvent(frame) {

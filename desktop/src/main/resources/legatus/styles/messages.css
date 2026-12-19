@@ -64,7 +64,7 @@
     white-space: pre-wrap;
     word-break: break-word;
     color: var(--text-dim);
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-code);
     font-family: var(--font-code), ui-monospace;
 }
 
@@ -205,6 +205,225 @@
 
 .assistant .tool-capsule[data-failed] .tool-capsule-label {
     color: var(--error);
+}
+
+.assistant .tool-capsule-item {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.assistant .tool-capsule-toggle {
+    cursor: pointer;
+    transition: transform var(--motion-fast) ease;
+}
+
+.assistant .tool-capsule[data-expanded] .tool-capsule-toggle {
+    transform: rotate(180deg);
+}
+
+.assistant .diffstat {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(4px * var(--ui-scale));
+    font-family: var(--font-ui), system-ui;
+    font-size: var(--font-size-small);
+    line-height: 1;
+}
+
+.assistant .diffstat-bar {
+    display: inline-flex;
+    gap: calc(3px * var(--ui-scale));
+}
+
+.assistant .diffstat-seg {
+    width: calc(8px * var(--ui-scale));
+    height: calc(8px * var(--ui-scale));
+    border-radius: calc(2px * var(--ui-scale));
+}
+
+.assistant .diffstat-seg-add {
+    background: var(--ok);
+}
+
+/* Deletions read as hatched, matching the timeline failure-block language:
+   1px border plus 45° stripes instead of a solid fill. */
+.assistant .diffstat-seg-del {
+    background: repeating-linear-gradient(
+        45deg,
+        var(--error) 0,
+        var(--error) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+    box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.assistant .diffstat-add {
+    color: var(--ok);
+}
+
+.assistant .diffstat-del {
+    color: var(--error);
+}
+
+.assistant .tool-capsule-diff {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-left: var(--space-4);
+    font-family: var(--font-code), ui-monospace;
+    font-size: var(--font-size-code);
+}
+
+.assistant .diff-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.assistant .diff-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.assistant .diff-pager {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-mute);
+    font-family: var(--font-ui), system-ui;
+    user-select: none;
+}
+
+.assistant .diff-page-btn {
+    cursor: pointer;
+    transition: color var(--motion-fast) ease;
+}
+
+.assistant .diff-page-btn:hover {
+    color: var(--accent);
+}
+
+.assistant .diff-page-prev {
+    transform: rotate(180deg);
+}
+
+.assistant .diff-page-btn[data-disabled="true"] {
+    opacity: 0.3;
+    cursor: default;
+    pointer-events: none;
+}
+
+.assistant .diff-page-count {
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+}
+
+.assistant .diff-hunk {
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.assistant .diff-line {
+    display: flex;
+    min-width: 0;
+    line-height: 1.5;
+    padding-block: calc(3px * var(--ui-scale));
+    border-left: calc(3px * var(--ui-scale)) solid transparent;
+    padding-left: var(--space-2);
+}
+
+.assistant .diff-code {
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+    padding-right: var(--space-2);
+}
+
+.assistant .diff-ctx .diff-code {
+    color: var(--text-dim);
+}
+
+.assistant .diff-old {
+    border-left-color: var(--error);
+    background: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.assistant .diff-old:hover {
+    background: color-mix(in srgb, var(--error) 18%, transparent);
+}
+
+.assistant .diff-old .diff-word {
+    background: color-mix(in srgb, var(--error) 30%, transparent);
+}
+
+.assistant .diff-new {
+    border-left-color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.assistant .diff-new:hover {
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.assistant .diff-new .diff-word {
+    background: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.assistant .diff-word {
+    border-radius: 2px;
+}
+
+.assistant .run-line {
+    display: flex;
+    min-width: 0;
+    line-height: 1.5;
+    padding-block: calc(3px * var(--ui-scale));
+    border-left: calc(3px * var(--ui-scale)) solid transparent;
+    padding-left: var(--space-2);
+}
+
+.assistant .run-out {
+    color: var(--text);
+}
+
+.assistant .run-err {
+    background: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.assistant .run-err-code {
+    color: var(--error);
+    font-weight: 600;
+}
+
+.assistant .run-hint {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.assistant .run-note {
+    color: var(--text-mute);
+    font-style: italic;
+}
+
+.assistant .run-divider {
+    border-top: 1px dashed color-mix(in srgb, var(--text-mute) 45%, transparent);
+    margin: calc(3px * var(--ui-scale)) 0;
+}
+
+.assistant .run-section {
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.85em;
+    margin-top: var(--space-1);
 }
 
 .assistant .ask-card {

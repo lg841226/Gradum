@@ -8,12 +8,19 @@
 }
 
 .assistant .bubble-user {
-    width: auto;
+    width: fit-content;
     max-width: 80%;
     margin: 0 0 0 auto;
-    background: var(--bg-island);
-    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-raised) 60%, transparent);
     border-radius: var(--radius-island);
+}
+
+.assistant .bubble-time {
+    line-height: 1.3;
+    width: fit-content;
+    margin: 2px 0 0 auto;
+    color: var(--text-mute);
+    font-size: var(--font-size-small);
 }
 
 .assistant .bubble-agent {
@@ -78,7 +85,7 @@
     background: none;
     color: var(--text-dim);
     margin: 0 0 var(--space-2);
-    font-size: var(--font-size-small);
+    font-size: var(--font-size-code);
     font-family: var(--font-code), ui-monospace;
 }
 

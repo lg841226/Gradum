@@ -6,6 +6,7 @@ export function l10nText(value) {
   if (typeof value === "string") return value;
   if (!value) return "";
   if (value.kind === "raw") return value.text ?? "";
+  if (value.kind === "key") return copy.chat.askTitles[value.key] ?? value.key ?? "";
   return value.key ?? "";
 }
 

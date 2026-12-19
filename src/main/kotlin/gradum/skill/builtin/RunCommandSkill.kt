@@ -25,7 +25,7 @@ private fun authorizeCommand(commandText: String, verdict: CommandVerdict.NeedsA
   val askScope: AskScope = context.scope ?: return false
   val decision: AskResult = askScope.askInteraction {
     title = l10n.key("gradum.ask.run_cmd.title")
-    details = l10n.raw("$commandText\n(${verdict.description})", source = Lang.EN)
+    details = l10n.raw("$commandText\n${verdict.description}", source = Lang.EN)
     choices {
       item(Choice.Meaning.ALLOW_ONCE, labelKey = "gradum.ask.run_cmd.choice.once")
       item(Choice.Meaning.ALLOW_ALWAYS, labelKey = "gradum.ask.run_cmd.choice.always")

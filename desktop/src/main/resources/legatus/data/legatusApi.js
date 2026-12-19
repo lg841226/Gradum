@@ -38,6 +38,14 @@ export async function stop(runId) {
   });
 }
 
+export async function deleteSession(projectRoot, sessionId) {
+  return requestJson("/session/delete", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({projectRoot, sessionId}),
+  });
+}
+
 export async function streamEvents(body, {onEvent, signal, onParseError, runId, since}) {
   const query = runId
     ? `?runId=${encodeURIComponent(runId)}&since=${encodeURIComponent(String(since ?? 0))}`

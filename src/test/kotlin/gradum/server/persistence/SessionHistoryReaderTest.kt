@@ -37,6 +37,16 @@ class SessionHistoryReaderTest {
     assertEquals("explain this", bubbles[0]["content"])
     assertEquals("m1", bubbles[0]["id"])
     assertEquals(listOf(mapOf("name" to "shot.png")), bubbles[0]["attachments"])
+    assertNull(bubbles[0]["ts"])
+  }
+
+  @Test
+  fun `user bubble carries its stored send time`() {
+    val bubbles: List<Map<String, Any?>> = project(
+      mapOf("role" to "user", "content" to "hello", "ts" to 1_737_000_000_000L)
+    )
+
+    assertEquals(1_737_000_000_000L, bubbles[0]["ts"])
   }
 
   @Test

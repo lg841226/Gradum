@@ -107,6 +107,7 @@ try {
       store,
       onCreateSession: () => assistant?.newChat(),
       onOpenSession: (id) => assistant?.openSession(id),
+      onDeleteSession: (id) => assistant?.removeSession(id),
       listDirectory: (path) => fetchDirectory(store.getState().projectRoot, path),
       onPick: (path) => assistant?.insertPath(path),
       onOpenFile: (path) => assistant?.insertPath(path),

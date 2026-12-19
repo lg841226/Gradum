@@ -1,6 +1,7 @@
 import {clear} from "../core/dom.js";
 import {createIcon} from "../ui/components/icon.js";
 import {createListItem, createTreeRow} from "../ui/components/list.js";
+import {openContextMenu} from "../ui/components/contextMenu.js";
 import {copy} from "../ui/copy.js";
 
 const UNKNOWN_GROUP = "unknown-time";
@@ -101,7 +102,7 @@ function groupSessions(sessions) {
   return ordered;
 }
 
-export function mountRail(store, {panel, onOpenSession}) {
+export function mountRail(store, {panel, onOpenSession, onDeleteSession}) {
   const list = document.createElement("div");
   list.className = "list";
   list.setAttribute("role", "tree");
@@ -138,12 +139,21 @@ export function mountRail(store, {panel, onOpenSession}) {
       children.className = "tree-children";
       children.setAttribute("role", "group");
       for (const {session} of group.sessions) {
-        children.appendChild(createListItem({
+        const item = createListItem({
           label: session.title || session.id,
           icon: "session",
           active: session.id === state.activeSession,
           onClick: () => onOpenSession?.(session.id),
-        }));
+        });
+        item.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          openContextMenu({
+            x: event.clientX,
+            y: event.clientY,
+            items: [{label: copy.rail.deleteSession, onSelect: () => onDeleteSession?.(session.id)}],
+          });
+        });
+        children.appendChild(item);
       }
       branch.appendChild(createGroupRow({
         label: group.day === null ? copy.rail.unknownTime : copy.rail.sessionDay(group.day),

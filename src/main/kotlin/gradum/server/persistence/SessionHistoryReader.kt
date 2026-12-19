@@ -10,7 +10,9 @@ private const val DELEGATE_TOOL_NAME: String = "delegate_task"
 data class UserRow(
   val id: String,
   val text: String,
-  val attachmentNames: List<String>
+  val attachmentNames: List<String>,
+  /** Send time in epoch milliseconds, 0 when the stored row carries none */
+  val ts: Long = 0L
 )
 
 /** One tool call of an assistant row, with its result row already paired */
@@ -73,12 +75,13 @@ object SessionHistoryReader {
       stringKeyedOrNull(JsonUtil.fromJsonElement(element))
     }
 
-  /** Reads a user row: its id, display text and attachment names */
+  /** Reads a user row: its id, display text, attachment names and send time */
   fun readUser(message: Map<String, Any?>): UserRow {
     return UserRow(
       id = message["id"] as? String ?: "",
       text = userText(message),
-      attachmentNames = attachmentNames(message)
+      attachmentNames = attachmentNames(message),
+      ts = (message["ts"] as? Number)?.toLong() ?: 0L
     )
   }
 
@@ -201,7 +204,7 @@ object SessionHistoryReader {
 
   private fun userBubble(message: Map<String, Any?>): Map<String, Any?> {
     val user: UserRow = readUser(message)
-    return mapOf(
+    val bubble: MutableMap<String, Any?> = mutableMapOf(
       "role" to "user",
       "id" to user.id,
       "content" to user.text,
@@ -209,6 +212,8 @@ object SessionHistoryReader {
         mapOf("name" to attachmentName)
       }
     )
+    if (user.ts > 0L) bubble["ts"] = user.ts
+    return bubble
   }
 
   private fun assistantBubble(

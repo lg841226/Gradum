@@ -1,4 +1,4 @@
-import {listModels, listModes, listSessions, sessionState} from "../../data/legatusApi.js";
+import {listModels, listModes, listSessions, sessionState, deleteSession} from "../../data/legatusApi.js";
 import {STORAGE_KEYS} from "../../core/storageKeys.js";
 import {readJsonStorage, readStorage, writeStorage} from "../../core/storage.js";
 import {copy} from "../../ui/copy.js";
@@ -570,7 +570,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     const cut = messages.map((item) => item.role).lastIndexOf("user");
     if (cut >= 0) {
       tab.chat.loadHistory(messages.slice(0, cut));
-      tab.chat.beginUserTurn(messages[cut].content ?? "");
+      tab.chat.beginUserTurn(messages[cut].content ?? "", Number(messages[cut].ts));
       tab.lastUser = messages[cut].content ?? "";
     } else {
       tab.chat.loadHistory(messages);
@@ -825,6 +825,20 @@ export function mountAssistant(store, {panel, onOpenFile}) {
     store.setState({activeSession: active && !active.fresh ? activeId() : null});
   }
 
+  async function removeSession(sessionId) {
+    const {projectRoot} = store.getState();
+    if (!projectRoot) {
+      return;
+    }
+    try {
+      await deleteSession(projectRoot, sessionId);
+    } catch (_error) {
+      return;
+    }
+    closeTab(sessionId);
+    void refreshSessions();
+  }
+
   store.subscribe((state) => {
     const root = state.projectRoot;
     if (root === lastRoot) {
@@ -995,6 +1009,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
   return {
     newChat,
     openSession,
+    removeSession,
     setSplit,
     toggleSplit,
     insertPath(path) {

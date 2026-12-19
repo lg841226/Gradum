@@ -116,6 +116,7 @@ function createSlots(store, {
   onPick,
   onCreateSession,
   onOpenSession,
+  onDeleteSession,
 }) {
   const createBody = () => {
     const body = document.createElement("div");
@@ -126,7 +127,7 @@ function createSlots(store, {
     sessions: createBody(),
     files: createBody(),
   };
-  mountRail(store, {panel: hosts.sessions, onOpenSession});
+  mountRail(store, {panel: hosts.sessions, onOpenSession, onDeleteSession});
   mountFileTree(store, {panel: hosts.files, listDirectory, onPick, visible: filesVisible});
 
   let canvas = null;
@@ -388,6 +389,7 @@ export function createPanelRegistry({
                                       store,
                                       onCreateSession,
                                       onOpenSession,
+                                      onDeleteSession,
                                       listDirectory,
                                       onPick,
                                       onOpenFile,
@@ -397,6 +399,7 @@ export function createPanelRegistry({
     onPick,
     onCreateSession,
     onOpenSession,
+    onDeleteSession,
   });
 
   const assistant = {

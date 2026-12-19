@@ -3,8 +3,34 @@ import {copy} from "../../ui/copy.js";
 import {createIconButton} from "../../ui/components/button.js";
 import {createIcon} from "../../ui/components/icon.js";
 import {renderAskCard} from "./askCard.js";
-import {createProcessGroup, createToolCapsule} from "./processGroup.js";
+import {createProcessGroup} from "./processGroup.js";
 import {createThinkingBlock} from "./thinking.js";
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+const MONTH_MS = 30 * DAY_MS;
+
+const TIME_REFRESH_MS = 30_000;
+
+// Relative send time for the label under a user bubble. Coarse on purpose:
+// the question the label answers is "how long ago", not "at what second".
+function sentAgo(at) {
+  const diff = Date.now() - at;
+  if (diff < MINUTE_MS) {
+    return copy.chat.justNow;
+  }
+  if (diff < HOUR_MS) {
+    return copy.chat.ago(Math.floor(diff / MINUTE_MS), "minute");
+  }
+  if (diff < DAY_MS) {
+    return copy.chat.ago(Math.floor(diff / HOUR_MS), "hour");
+  }
+  if (diff < MONTH_MS) {
+    return copy.chat.ago(Math.floor(diff / DAY_MS), "day");
+  }
+  return copy.chat.ago(Math.floor(diff / MONTH_MS), "month");
+}
 
 function fileName(path) {
   const trimmed = path.replace(/[\\/]+$/, "");
@@ -291,7 +317,18 @@ export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpe
         });
         retireRetry();
         turnRoot = bubble;
-        append(bubble);
+        const turn = document.createElement("div");
+        turn.className = "turn-user";
+        turn.append(bubble);
+        if (Number(effect.at) > 0) {
+          const time = document.createElement("div");
+          time.className = "bubble-time";
+          time.dataset.at = String(effect.at);
+          time.title = new Date(Number(effect.at)).toLocaleString();
+          time.textContent = sentAgo(Number(effect.at));
+          turn.append(time);
+        }
+        append(turn);
         enterBubble(bubble, silent);
         break;
       }
@@ -357,7 +394,7 @@ export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpe
         break;
 
       case "tool:add":
-        ensureGroup().body.append(createToolCapsule(effect.data));
+        ensureGroup().addTool(effect.data);
         scrollBottom();
         break;
 
@@ -397,6 +434,14 @@ export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpe
         break;
     }
   };
+
+  // Labels read "5 minutes ago", so they go stale while a tab sits open. A
+  // half-minute tick keeps them honest without touching the model.
+  setInterval(() => {
+    for (const element of messages.querySelectorAll(".bubble-time")) {
+      element.textContent = sentAgo(Number(element.dataset.at));
+    }
+  }, TIME_REFRESH_MS);
 
   return {
     apply(effects, {silent = false} = {}) {

@@ -20,18 +20,25 @@ import gradum.utils.JsonUtil
 import gradum.utils.MAX_HISTORY_MESSAGES
 import gradum.utils.trimmedOutputLines
 import gradum.vcs.SessionSnapshotManager
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 
 private val logger: Logger = LoggerFactory.getLogger("Agent")
 
 private const val REPEATED_LOOP_REASON: String = "repetitive_loop"
+
+private val abortNoticeTimeFormatter: DateTimeFormatter =
+  DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 internal fun contextOutputDirectory(configuration: AgentConfiguration): Path {
   val sessionKey: String = configuration.sessionId?.trim().orEmpty()
@@ -104,6 +111,12 @@ class Agent(
   private val openAiClient: OpenAICompatibleClient = OpenAICompatibleClient(configuration)
   private var activeClient: LlmClient
 
+  @Volatile
+  private var activeCollectJob: Job? = null
+
+  @Volatile
+  private var userAbortedAt: LocalDateTime? = null
+
   private val contextManager: ContextManager = ContextManager(
     outputDirectory = contextOutputDirectory(configuration)
   )
@@ -173,6 +186,7 @@ class Agent(
     sessionManager.reset()
     guardrailManager.reset()
     toolExecutor.reset()
+    userAbortedAt = null
 
     val sessionKey: String = configuration.sessionId?.trim().orEmpty()
     val resolvedMessageId: String =
@@ -307,6 +321,15 @@ class Agent(
       if (sessionManager.isAborted) break
     }
 
+    userAbortedAt?.let { abortedAt: LocalDateTime ->
+      conversationHistory.appendSystemMessage(
+        "[System note] This session was terminated by the user at " +
+          "${abortNoticeTimeFormatter.format(abortedAt)}. The last assistant turn was " +
+          "interrupted and its output may be incomplete. If there are unfinished tasks, " +
+          "do not assume they were completed; verify the current state before continuing."
+      )
+    }
+
     if (configuration.taskDescription == null) {
       sessionManager.finish()
       contextManager.saveContext(messages = conversationHistory.toList(), configuration.modelName)
@@ -328,6 +351,7 @@ class Agent(
   fun getSessionEndReason(): String? = sessionManager.endReason
 
   fun abort(reason: String = USER_ABORT_REASON) {
+    if (reason == USER_ABORT_REASON) userAbortedAt = LocalDateTime.now()
     val tokenUsage = mapOf(
       "promptTokens" to activeClient.tokenUsage.promptTokens,
       "completionTokens" to activeClient.tokenUsage.completionTokens,
@@ -335,6 +359,7 @@ class Agent(
       "contextTokens" to activeClient.tokenUsage.lastPromptTokens
     )
     sessionManager.abort(reason, tokenUsage)
+    activeCollectJob?.cancel()
   }
 
   private fun buildToolSchemas(): List<Map<String, Any>> {
@@ -385,34 +410,42 @@ class Agent(
     // blocked while streaming. Not safe to convert until `processLlmTurn` and all 9 skill
     // execute() paths are suspend-clean; tracked as the "Agent.runBlocking removal" item.
     runBlocking {
-      responseFlow.takeWhile { !sessionManager.isAborted }.collect { chunk ->
-        when (chunk) {
-          is LLMResponseChunk.TextContent -> {
-            contentParts.add(chunk.text)
-            responseBuffer.append(chunk.text)
-            flushResponse()
-          }
+      val collectJob: Job = launch {
+        responseFlow.takeWhile { !sessionManager.isAborted }.collect { chunk ->
+          when (chunk) {
+            is LLMResponseChunk.TextContent -> {
+              contentParts.add(chunk.text)
+              responseBuffer.append(chunk.text)
+              flushResponse()
+            }
 
-          is LLMResponseChunk.ReasoningContent -> {
-            thinkingParts.add(chunk.text)
-            flushResponse()
-            emitEvent(
-              GradumEventType.THINKING.wireName,
-              mapOf("content" to chunk.text)
-            )
-          }
+            is LLMResponseChunk.ReasoningContent -> {
+              thinkingParts.add(chunk.text)
+              flushResponse()
+              emitEvent(
+                GradumEventType.THINKING.wireName,
+                mapOf("content" to chunk.text)
+              )
+            }
 
-          is LLMResponseChunk.ToolCallBatch -> {
-            flushResponse()
-            toolCallsResult = chunk.toolCalls
-          }
+            is LLMResponseChunk.ToolCallBatch -> {
+              flushResponse()
+              toolCallsResult = chunk.toolCalls
+            }
 
-          is LLMResponseChunk.ErrorMessage -> {
-            flushResponse()
-            errorMessage = chunk.description
-            apiStatusCode = chunk.apiStatusCode
+            is LLMResponseChunk.ErrorMessage -> {
+              flushResponse()
+              errorMessage = chunk.description
+              apiStatusCode = chunk.apiStatusCode
+            }
           }
         }
+      }
+      activeCollectJob = collectJob
+      try {
+        collectJob.join()
+      } finally {
+        activeCollectJob = null
       }
     }
 

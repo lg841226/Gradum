@@ -1,11 +1,3 @@
-// Chat semantics with no DOM and no clock of its own.
-//
-// One streaming turn is a small state machine: the agent text, the thinking
-// block, the pre-content status row and the working-process group. The model
-// owns those facts and emits effects; features/chat/view.js projects the
-// effects onto nodes. Nothing else may keep a second copy of "is the agent
-// bubble open" or "is the group live".
-
 function idleState() {
   return {
     phase: "idle",
@@ -66,10 +58,10 @@ export function createChatModel() {
       return state;
     },
 
-    beginTurn(text) {
+    beginTurn(text, now = Date.now()) {
       state = {...idleState(), phase: "streaming", pending: true};
       return [
-        {type: "user", text},
+        {type: "user", text, at: now},
         {type: "pending:show"},
       ];
     },
@@ -195,7 +187,7 @@ export function createChatModel() {
       const out = [{type: "reset"}];
       for (const bubble of Array.isArray(bubbles) ? bubbles : []) {
         if (bubble.role === "user") {
-          out.push({type: "user", text: bubble.content ?? ""});
+          out.push({type: "user", text: bubble.content ?? "", at: Number(bubble.ts) || 0});
           continue;
         }
         const blocks = Array.isArray(bubble.blocks) ? bubble.blocks : [];
