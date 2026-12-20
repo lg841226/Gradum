@@ -1,6 +1,7 @@
 # Timesheet
 
-Aggregate a weekly timesheet CSV per person.
+Aggregate a weekly timesheet CSV per person. Logic lives in `worklog.py`;
+the CLI is `timesheet.py`.
 
 ## Usage
 
@@ -9,14 +10,16 @@ Aggregate a weekly timesheet CSV per person.
 
 ## API
 
-* `load_rows(path)` - parses the CSV into (name, day, hours) tuples; rows
-  whose hours field is not a valid number are skipped.
-* `totals_by_name(rows)` - dict of person -> total hours.
-* `overtime_by_name(rows)` - dict of person -> overtime hours, summed over
-  every day (each day's hours beyond 8.0).
+* `worklog.load_rows(path)` - parses the CSV into (name, day, hours) tuples;
+  rows whose hours field is not a valid number, or whose hours are <= 0, are
+  skipped.
+* `worklog.totals_by_name(rows)` - dict of person -> total hours.
+* `worklog.overtime_by_name(rows)` - dict of person -> overtime hours, summed
+  over every day (each day's hours beyond 8.0).
 
 ## Notes
 
-* Non-numeric hours fields never crash the tool; the row is skipped.
+* Invalid or non-positive rows never crash the tool; if every row of a
+  person is skipped, that person does not appear in the output.
 * With `--min-hours N`, only people whose total is >= N are printed, and
   TOTAL is the sum of the printed people only.

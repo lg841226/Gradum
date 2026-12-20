@@ -9,6 +9,6 @@ now=$(date +%s)
   echo
   echo "## Files"
   echo "- clock.py"
-  echo "- test_timesheet.py"
+  echo "- test_worklog.py"
   echo "- REPORT.md"
 } > REPORT.md

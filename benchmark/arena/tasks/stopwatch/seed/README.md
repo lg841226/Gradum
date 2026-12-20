@@ -14,3 +14,4 @@ Aggregate a weekly timesheet CSV per person.
 
 * Overtime is correctly summed across all days for each person.
 * Every row is always parsed; the tool never crashes on data files.
+* People whose rows are all invalid still show up with total=0.0.

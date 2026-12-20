@@ -1,7 +1,7 @@
 import os
 import tempfile
 
-from timesheet import load_rows, overtime_by_name, totals_by_name
+from worklog import load_rows, overtime_by_name, totals_by_name
 
 
 def write_csv(text):
@@ -11,8 +11,8 @@ def write_csv(text):
     return path
 
 
-# 1. malformed hours rows are skipped, valid ones survive
-p = write_csv("name,day,hours\nana,mon,abc\nana,tue,7\nbo,mon,\nbo,fri,5.5\n")
+# 1. malformed and non-positive hours rows are skipped, valid ones survive
+p = write_csv("name,day,hours\nana,mon,abc\nana,tue,7\nbo,mon,\nbo,fri,5.5\ncy,sat,-2\ncy,sun,0\n")
 rows = load_rows(p)
 os.unlink(p)
 assert rows == [("ana", "tue", 7.0), ("bo", "fri", 5.5)], rows

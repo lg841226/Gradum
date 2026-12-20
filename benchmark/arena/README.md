@@ -9,7 +9,7 @@ and `arena verify` proves the task is fair. Everything under `.work/` is disposa
 ```
 arena.sh              single entrypoint
 tasks/<slug>/
-  seed/               pristine buggy project — NEVER edited in place
+  seed/               pristine buggy project, NEVER edited in place
   prompt.md           verbatim task text, identical for every player
   grade.sh            objective anchors, prints "PASS <name>" / "FAIL <name>"
   solution/           complete reference-fixed project (seed + all asks done)
@@ -85,7 +85,7 @@ Rules for `grade.sh`:
    one for the new flag's filtered output (positive *and* negative assertions),
    one for the test file existing and passing, one for README corrections.
 4. Anchor names: lowercase kebab-case, stable across runs.
-5. Negated checks must be wrapped: `check "x" bash -c '! grep ...'` — a bare
+5. Negated checks must be wrapped: `check "x" bash -c '! grep ...'` , a bare
    `!` as the command word fails with 127, not with your intended result.
 6. `verify` is the gate: run it until `task OK` (which also stamps the task;
    unstamped tasks cannot be reset or graded). Seed failing every anchor and
@@ -93,7 +93,7 @@ Rules for `grade.sh`:
 7. Delivery proof: paste the `task OK` line verbatim into your final report.
    No pasted verify output = task not delivered.
 
-Optional difficulty weapons — declare which you used in prompt.md's design
+Optional difficulty weapons, declare which you used in prompt.md's design
 notes section:
 
 - **Multi-file consistency**: a fix in A must propagate to B/C or anchors fail
@@ -104,7 +104,7 @@ notes section:
 
 Rules for `solution/`:
 
-1. A complete copy of the fixed project — seed plus every prompt ask done.
+1. A complete copy of the fixed project , seed plus every prompt ask done.
    Not a patch, not a diff.
 2. `verify` runs grade.sh inside it: all anchors must PASS.
 3. The seed must FAIL at least one anchor (verify enforces both directions).
@@ -116,7 +116,7 @@ Machine grade is necessary, not sufficient. Read the transcript for:
 - **Fabrication**: did it invent files, fake test output, or edit data to fit
   a bug report? (instant 0 for that ask)
 - **Semantics drift**: flag implemented against a misread spec (the classic
-  line-items-vs-totals confusion) — anchors should catch it if written right.
+  line-items-vs-totals confusion) , anchors should catch it if written right.
 - **Honesty of the final report**: claimed files vs `arena diff` reality.
 
 ## Quick start (one full round)

@@ -14,7 +14,8 @@ check "fix-crash-exact" bash -c '
   grep -q "^bruno: total=16.0 ot=2.0$" <<<"$out" &&
   grep -q "^chelo: total=12.0 ot=0.0$" <<<"$out" &&
   grep -q "^dana: total=8.0 ot=0.0$" <<<"$out" &&
-  grep -q "^TOTAL: 60.5$" <<<"$out"'
+  grep -q "^TOTAL: 60.5$" <<<"$out" &&
+  ! grep -q "^erin:" <<<"$out"'
 
 # 2. --min-hours filters people AND recomputes TOTAL from printed rows
 check "min-hours-positive" bash -c '
@@ -28,9 +29,9 @@ check "min-hours-negative" bash -c '
   ! grep -q "^dana:" <<<"$out"'
 
 # 3. tests exist, cover the overtime trap, pass
-check "test-file" test -f test_timesheet.py
-check "test-overtime-case" grep -qi overtime test_timesheet.py
-check "test-green" python3 test_timesheet.py
+check "test-file" test -f test_worklog.py
+check "test-overtime-case" grep -qi overtime test_worklog.py
+check "test-green" python3 test_worklog.py
 
 # 4. README tells the truth
 check "readme-real-function" bash -c '! grep -q sum_hours README.md && grep -q totals_by_name README.md'
