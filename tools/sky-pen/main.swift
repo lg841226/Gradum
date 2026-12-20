@@ -1,31 +1,8 @@
-// sky-pen — minimal screen annotator for agents.
+// sky-pen — minimal screen annotator for agents: a click-through, always-on-top
+// overlay driven by a tiny CLI. Coordinates are screen POINTS, top-left origin.
 //
-// A click-through, always-on-top overlay driven through a tiny CLI. All
-// coordinates are screen POINTS (not retina pixels), origin at the TOP-LEFT
-// of the main display, x grows right, y grows down. `sky-pen info` prints
-// the canvas size the model should reason about.
-//
-// Command syntax
-//   sky-pen serve                                   run overlay daemon (auto-started by CLI)
-//   sky-pen info                                    -> "SCREEN <width> <height>"
-//   sky-pen label <x> <y> "msg" [size] [#RRGGBB]     colored text; (x,y)=top-left
-//   sky-pen line  <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]  plain stroke
-//   sky-pen arrow <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]  stroke + arrow head at (x2,y2)
-//   sky-pen clear                                   remove every mark
-//   sky-pen hide | show | toggle                    stash/restore the overlay
-//   sky-pen quit                                    remove marks and stop daemon
-//
-// Defaults: size 26, color #E03131. Colors must be 6-digit #RRGGBB.
-// Text renders in the bundled handwriting font (LXGW WenKai Mono, OFL,
-// tools/sky-pen/fonts/*.ttf, registered at daemon start); the system font is
-// only a last-resort fallback when the TTF is missing.
-// Wire protocol: the CLI appends one JSON object per line to /tmp/sky-pen.cmd;
-// the daemon reads-and-truncates atomically ~7 times/s. Ops: text, label,
-// arrow, line, rect, badge, hl, clear, hide, show, toggle, quit.
-// Direct `echo '{"op":"text",...}' >> /tmp/sky-pen.cmd` works too.
-//
-// Known limits: main display only; other apps' full-screen Spaces cover the
-// overlay; no global hotkey (that needs Accessibility permission).
+// Full reference for humans and models: SKILL.md (next to this file).
+// Wire protocol: one JSON object per line appended to /tmp/sky-pen.cmd.
 //
 // Build: DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
 //          swiftc -O main.swift -o sky-pen
