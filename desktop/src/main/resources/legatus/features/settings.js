@@ -143,6 +143,12 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => store.setState({glowEnabled: value}),
   });
 
+  const cnySkinSwitch = createSwitch({
+    label: constraints.appearance.cnySkin,
+    checked: store.getState().cnySkin === true,
+    onChange: (value) => store.setState({cnySkin: value}),
+  });
+
   const selects = [
     scaleSelect,
     accentSelect,
@@ -192,6 +198,7 @@ export function mountSettings(store, {canvas, theme}) {
       createRow(constraints.appearance.scale, constraints.appearance.scaleDetail, scaleSelect.element),
       createRow(constraints.appearance.interfaceFont, constraints.appearance.interfaceFontDetail, uiFontSelect.element),
       createRow(constraints.appearance.backgroundGlow, constraints.appearance.backgroundGlowDetail, glowSwitch),
+      createRow(constraints.appearance.cnySkin, constraints.appearance.cnySkinDetail, cnySkinSwitch),
     ]),
     createCard(constraints.code.codeGroup, [
       createRow(constraints.code.codeFont, constraints.code.codeFontDetail, codeFontSelect.element),
@@ -368,6 +375,21 @@ export function mountSettings(store, {canvas, theme}) {
     }
   };
 
+  let appliedSkin = null;
+
+  const applySkin = (state) => {
+    const on = state.cnySkin === true;
+    if (on === appliedSkin) {
+      return;
+    }
+    appliedSkin = on;
+    if (on) {
+      canvas.dataset.skin = "cny";
+    } else {
+      delete canvas.dataset.skin;
+    }
+  };
+
   let appliedScale = "";
 
   const applyScale = (state) => {
@@ -456,6 +478,7 @@ export function mountSettings(store, {canvas, theme}) {
     applyMotion(state);
     applyAccent(state);
     applyGlow(state);
+    applySkin(state);
     applyNavCollapsed(state);
 
     scaleSelect.setValue(state.uiScale ?? 1);
@@ -465,6 +488,7 @@ export function mountSettings(store, {canvas, theme}) {
     syncCodeFamily(state);
     accentSelect.setValue(state.accentColor ?? DEFAULT_ACCENT);
     setSwitchValue(glowSwitch, state.glowEnabled !== false);
+    setSwitchValue(cnySkinSwitch, state.cnySkin === true);
     refreshSegmented();
     setSwitchValue(performanceSwitch, state.performanceMode === true);
     setSwitchValue(rememberSizeSwitch, state.rememberSize !== false);

@@ -201,6 +201,8 @@ export const copy = {
       accentColorDetail: "Accent shared by buttons, selection, matches and the glow.",
       backgroundGlow: "Background glow",
       backgroundGlowDetail: "Soft colored halo behind the panels.",
+      cnySkin: "Lunar New Year",
+      cnySkinDetail: "Festive red-and-gold skin, follows the light or dark theme.",
       behaviorGroup: "Behavior",
       performanceMode: "Performance mode",
       performanceModeDetail: "Stops entrance animations, transitions and fades.",

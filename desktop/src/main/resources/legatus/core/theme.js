@@ -83,6 +83,8 @@ export const ACCENTS = [
   {id: "green", label: "Green", value: "#3fa062"},
   {id: "amber", label: "Amber", value: "#d99a2b"},
   {id: "rose", label: "Rose", value: "#e0557c"},
+  {id: "vermilion", label: "Vermilion", value: "#d64541"},
+  {id: "gold", label: "Gold", value: "#e6b450"},
 ];
 
 export const DEFAULT_ACCENT = "blue";

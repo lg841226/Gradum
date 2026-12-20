@@ -197,3 +197,99 @@
     --icon-node-type-ink: #3574f0;
     --icon-node-snippet-ink: #6c707e;
 }
+
+/* Lunar New Year skin (settings > Lunar New Year). Orthogonal to light/dark:
+   colors come from traditional pigments — lacquer red 绛红 #d64541, gilded
+   gold 鎏金 #e6b450, porcelain blue 黛蓝 #7fb4d8, willow green 柳绿 #a3c47a.
+   The :not() guard keeps the dark skin off light mode; the light skin wins
+   over the plain light theme through higher specificity. */
+.canvas[data-skin="cny"]:not([data-theme="light"]) {
+    --bg-popup: #38262a;
+    --bg-raised: #2a1a1d;
+    --bg-canvas: #1c1214;
+    --shadow-popup: 0 4px 12px rgb(20 6 8 / 55%);
+    --bg-island: color-mix(in srgb, #150d0f 88%, transparent);
+    --switch-thumb: #f2e8e4;
+
+    --border: #3f272b;
+    --border-strong: #5a383d;
+
+    --text: #f2e8e4;
+    --text-dim: #c9b3ac;
+    --text-mute: #8f7772;
+
+    --accent: #d64541;
+
+    --ok: #a3c47a;
+    --error: #e06c5f;
+    --warning: #e6b450;
+
+    --syn-type: #e6b450;
+    --syn-number: #7fb4d8;
+    --syn-string: #a3c47a;
+    --syn-comment: #7d6862;
+    --syn-keyword: #e07a5f;
+    --syn-function: #7fb4d8;
+    --syn-annotation: #e6b450;
+    --syn-property: #7fb4d8;
+    --syn-cssvalue: #e6b450;
+    --syn-cssfn: #e6b450;
+    --syn-hex: #e07a5f;
+
+    --icon-kotlin-body: #b589ec;
+    --icon-node-val-bg: #33222e;
+    --icon-node-fun-bg: #3d2222;
+    --icon-kotlin-wedge: #33222e;
+    --icon-node-val-ink: #c99ef0;
+    --icon-node-fun-ink: #e06c5f;
+    --icon-node-type-bg: #2c2c44;
+    --icon-node-word-bg: #45322b;
+    --icon-node-type-ink: #7fb4d8;
+    --icon-node-word-ink: #d99a6a;
+    --icon-node-snippet-ink: #d8c8c0;
+}
+
+.canvas[data-theme="light"][data-skin="cny"] {
+    --bg-popup: #fff9f2;
+    --bg-canvas: #faf1e8;
+    --bg-raised: #f0e2d4;
+    --shadow-popup: 0 4px 12px rgb(76 36 24 / 14%);
+    --bg-island: color-mix(in srgb, #fff9f2 80%, transparent);
+
+    --border: #e4cfc0;
+    --border-strong: #cfae97;
+
+    --text: #3a2422;
+    --text-dim: #6e4c44;
+    --text-mute: #9c7a6e;
+
+    --accent: #c8382e;
+
+    --ok: #4e7d3a;
+    --error: #b3443a;
+    --warning: #a06a12;
+
+    --syn-type: #a06a12;
+    --syn-number: #2e6d8f;
+    --syn-string: #4e7d3a;
+    --syn-keyword: #b3443a;
+    --syn-comment: #9c8a80;
+    --syn-function: #2e6d8f;
+    --syn-annotation: #a06a12;
+    --syn-property: #2e6d8f;
+    --syn-cssvalue: #4e7d3a;
+    --syn-cssfn: #2e6d8f;
+    --syn-hex: #b3443a;
+
+    --icon-kotlin-body: #834df0;
+    --icon-kotlin-wedge: #f7efff;
+    --icon-node-val-bg: #f7efff;
+    --icon-node-fun-bg: #fdeeee;
+    --icon-node-val-ink: #834df0;
+    --icon-node-fun-ink: #c0392b;
+    --icon-node-type-bg: #e9edf9;
+    --icon-node-word-bg: #fdeedd;
+    --icon-node-word-ink: #d1651a;
+    --icon-node-type-ink: #2e6d8f;
+    --icon-node-snippet-ink: #7a6a5e;
+}
