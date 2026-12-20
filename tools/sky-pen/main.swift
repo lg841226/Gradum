@@ -8,18 +8,17 @@
 // Command syntax
 //   sky-pen serve                                   run overlay daemon (auto-started by CLI)
 //   sky-pen info                                    -> "SCREEN <width> <height>"
-//   sky-pen text  <x> <y> "msg" [size] [#RRGGBB]    text pill; (x,y) = top-left
-//   sky-pen label <x> <y> "msg" [size] [#RRGGBB]    bare colored text, no pill
-//   sky-pen arrow <x1> <y1> <x2> <y2> [#RRGGBB]     stroke with arrow head at end
-//   sky-pen line  <x1> <y1> <x2> <y2> [#RRGGBB]     plain stroke
-//   sky-pen rect  <x> <y> <w> <h> [#RRGGBB]         rounded outline box
-//   sky-pen badge <x> <y> "N" [size] [#RRGGBB]      numbered circle; (x,y) = CENTER
-//   sky-pen hl    <x> <y> <w> <h> [#RRGGBB]         translucent highlight block
+//   sky-pen label <x> <y> "msg" [size] [#RRGGBB]     colored text; (x,y)=top-left
+//   sky-pen line  <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]  plain stroke
+//   sky-pen arrow <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]  stroke + arrow head at (x2,y2)
 //   sky-pen clear                                   remove every mark
 //   sky-pen hide | show | toggle                    stash/restore the overlay
 //   sky-pen quit                                    remove marks and stop daemon
 //
 // Defaults: size 26, color #E03131. Colors must be 6-digit #RRGGBB.
+// Text renders in the bundled handwriting font (LXGW WenKai Mono, OFL,
+// tools/sky-pen/fonts/*.ttf, registered at daemon start); the system font is
+// only a last-resort fallback when the TTF is missing.
 // Wire protocol: the CLI appends one JSON object per line to /tmp/sky-pen.cmd;
 // the daemon reads-and-truncates atomically ~7 times/s. Ops: text, label,
 // arrow, line, rect, badge, hl, clear, hide, show, toggle, quit.
@@ -100,17 +99,35 @@ func fail(_ message: String) -> Never {
   exit(1)
 }
 
+// Bundled handwriting font (LXGW WenKai Mono, OFL 1.1) lives next to the
+// binary in fonts/. Registered per-process at daemon start; nothing is
+// installed system-wide.
+func registerBundledFonts() {
+  let exe = Bundle.main.executablePath ?? CommandLine.arguments[0]
+  let fontsDir = (exe as NSString).deletingLastPathComponent + "/fonts"
+  guard let files = try? FileManager.default.contentsOfDirectory(atPath: fontsDir) else { return }
+  for file in files where file.hasSuffix(".ttf") || file.hasSuffix(".otf") {
+    let url = URL(fileURLWithPath: fontsDir + "/" + file)
+    if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) {
+      logError("font register failed: \(file)")
+    }
+  }
+}
+
+func handFont(size: CGFloat) -> NSFont? {
+  for name in ["LXGW WenKai Mono", "LXGWWenKaiMono-Regular"] {
+    if let font = NSFont(name: name, size: size) { return font }
+  }
+  return nil
+}
+
 func usage() -> Never {
   let text = """
   usage:
     sky-pen info
-    sky-pen text  <x> <y> "msg" [size] [#RRGGBB]
     sky-pen label <x> <y> "msg" [size] [#RRGGBB]
-    sky-pen arrow <x1> <y1> <x2> <y2> [#RRGGBB]
-    sky-pen line  <x1> <y1> <x2> <y2> [#RRGGBB]
-    sky-pen rect  <x> <y> <w> <h> [#RRGGBB]
-    sky-pen badge <x> <y> "N" [size] [#RRGGBB]
-    sky-pen hl    <x> <y> <w> <h> [#RRGGBB]
+    sky-pen line  <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]
+    sky-pen arrow <x1> <y1> <x2> <y2> [width] [#RRGGBB] [dash]
     sky-pen clear | hide | show | toggle | quit | serve
 
   coordinates: screen points, top-left origin (see: sky-pen info)
@@ -150,32 +167,32 @@ if verb != "serve" {
   }
 
   switch verb {
-  case "text", "label":
+  case "label":
     guard argv.count >= 5 else { usage() }
     needNumbers([2, 3, 5])
     needColor(6)
+    guard argv[4].count <= 200 else { fail("text too long (max 200 chars)") }
+    if argv.count > 5 {
+      guard let s = Double(argv[5]), (8...64).contains(s) else { fail("size must be 8...64") }
+    }
     let size = argv.count > 5 ? argv[5] : "26"
     let col = argv.count > 6 ? argv[6] : "#E03131"
-    enqueue("{\"op\":\"\(verb)\",\"x\":\(argv[2]),\"y\":\(argv[3]),\"text\":\"\(jsonEscape(argv[4]))\",\"size\":\(size),\"color\":\"\(col)\"}\n")
-  case "arrow", "line":
+    enqueue("{\"op\":\"label\",\"x\":\(argv[2]),\"y\":\(argv[3]),\"text\":\"\(jsonEscape(argv[4]))\",\"size\":\(size),\"color\":\"\(col)\"}\n")
+  case "line", "arrow":
     guard argv.count >= 6 else { usage() }
-    needNumbers([2, 3, 4, 5])
-    needColor(6)
-    let col = argv.count > 6 ? argv[6] : "#E03131"
-    enqueue("{\"op\":\"\(verb)\",\"x1\":\(argv[2]),\"y1\":\(argv[3]),\"x2\":\(argv[4]),\"y2\":\(argv[5]),\"color\":\"\(col)\"}\n")
-  case "rect", "hl":
-    guard argv.count >= 6 else { usage() }
-    needNumbers([2, 3, 4, 5])
-    needColor(6)
-    let col = argv.count > 6 ? argv[6] : "#E03131"
-    enqueue("{\"op\":\"\(verb)\",\"x\":\(argv[2]),\"y\":\(argv[3]),\"w\":\(argv[4]),\"h\":\(argv[5]),\"color\":\"\(col)\"}\n")
-  case "badge":
-    guard argv.count >= 5 else { usage() }
-    needNumbers([2, 3, 5])
-    needColor(6)
-    let size = argv.count > 5 ? argv[5] : "26"
-    let col = argv.count > 6 ? argv[6] : "#E03131"
-    enqueue("{\"op\":\"badge\",\"x\":\(argv[2]),\"y\":\(argv[3]),\"text\":\"\(jsonEscape(argv[4]))\",\"size\":\(size),\"color\":\"\(col)\"}\n")
+    needNumbers([2, 3, 4, 5, 6])
+    needColor(7)
+    if argv.count > 6 {
+      guard let w = Double(argv[6]), (1...12).contains(w) else { fail("width must be 1...12") }
+    }
+    let width = argv.count > 6 ? argv[6] : "4"
+    let col = argv.count > 7 ? argv[7] : "#E03131"
+    var dash = ""
+    if argv.count > 8 {
+      guard argv[8] == "dash" else { fail("last argument must be 'dash'") }
+      dash = ",\"dash\":true"
+    }
+    enqueue("{\"op\":\"\(verb)\",\"x1\":\(argv[2]),\"y1\":\(argv[3]),\"x2\":\(argv[4]),\"y2\":\(argv[5]),\"width\":\(width),\"color\":\"\(col)\"\(dash)}\n")
   case "clear", "quit", "hide", "show", "toggle":
     enqueue("{\"op\":\"\(verb)\"}\n")
   default:
@@ -188,6 +205,8 @@ if verb != "serve" {
 if let pid = daemonPid(), pid != ProcessInfo.processInfo.processIdentifier, kill(pid, 0) == 0 {
   exit(0)
 }
+
+registerBundledFonts()
 
 func parseColor(_ hex: String, alpha: CGFloat = 1) -> NSColor {
   var s = hex
@@ -218,25 +237,29 @@ final class PenView: NSView {
     return CGPoint(x: x, y: y)
   }
 
-  private func pill(_ text: String, size: CGFloat, color: NSColor, circle: Bool) -> NSView {
+  private func labelFont(_ size: CGFloat) -> NSFont {
+    handFont(size: size) ?? .systemFont(ofSize: size, weight: .bold)
+  }
+
+  private func textField(_ text: String, size: CGFloat, color: NSColor) -> NSTextField {
     let label = NSTextField(labelWithString: text)
-    label.font = .systemFont(ofSize: size, weight: .bold)
-    label.textColor = .white
+    label.font = labelFont(size)
+    label.textColor = color
     label.sizeToFit()
-    let lw = label.frame.width
-    let lh = label.frame.height
-    let side = circle ? max(size * 1.7, lh + size * 0.4) : 0
-    let padX = circle ? 0 : size * 0.55
-    let padY = circle ? 0 : size * 0.28
-    let w = circle ? side : lw + padX * 2
-    let h = circle ? side : lh + padY * 2
-    let box = NSView(frame: NSRect(x: 0, y: 0, width: w, height: h))
-    box.wantsLayer = true
-    box.layer?.backgroundColor = color.cgColor
-    box.layer?.cornerRadius = h / 2
-    label.frame = NSRect(x: (w - lw) / 2, y: (h - lh) / 2, width: lw, height: lh)
-    box.addSubview(label)
-    return box
+    // Shrink once if the line is wider than the canvas, so no text is lost
+    // off-screen (clampOrigin can only move the box, not narrow it).
+    let maxW = bounds.width - 16
+    if label.frame.width > maxW, label.frame.width > 0 {
+      label.font = labelFont(max(8, floor(size * maxW / label.frame.width)))
+      label.sizeToFit()
+    }
+    // Bare text must stay readable over any wallpaper or window content.
+    label.wantsLayer = true
+    label.layer?.shadowColor = NSColor.black.cgColor
+    label.layer?.shadowOpacity = 0.35
+    label.layer?.shadowRadius = 3
+    label.layer?.shadowOffset = CGSize(width: 0, height: -1)
+    return label
   }
 
   private func register(_ box: NSView, at p: CGPoint, center: Bool) {
@@ -255,77 +278,44 @@ final class PenView: NSView {
     while shapes.count > maxItems * 2 { shapes.removeFirst().removeFromSuperlayer() }
   }
 
-  func addText(_ j: [String: Any], bare: Bool) {
-    let size = num(j, "size", 26)
-    let col = parseColor((j["color"] as? String) ?? "#E03131")
-    let box = pill((j["text"] as? String) ?? "", size: size, color: col, circle: false)
-    if bare, let field = box.subviews.first as? NSTextField {
-      box.layer?.backgroundColor = NSColor.clear.cgColor
-      field.textColor = col
+  func addLine(_ j: [String: Any], head: Bool) {
+    let width = min(max(num(j, "width", 4), 1), 12)
+    let p1 = CGPoint(x: num(j, "x1"), y: num(j, "y1"))
+    let p2 = CGPoint(x: num(j, "x2"), y: num(j, "y2"))
+    let path = CGMutablePath()
+    path.move(to: p1)
+    path.addLine(to: p2)
+    if head {
+      // Barbs: from the tip, swept 2.6 rad (~149°) off the shaft direction
+      // on both sides — the classic open arrow head.
+      let a = atan2(p2.y - p1.y, p2.x - p1.x)
+      let barb = max(10, width * 3.5)
+      for da in [2.6, -2.6] {
+        path.move(to: p2)
+        path.addLine(to: CGPoint(x: p2.x + barb * cos(a + da),
+                                 y: p2.y + barb * sin(a + da)))
+      }
     }
-    register(box, at: CGPoint(x: num(j, "x"), y: num(j, "y")), center: false)
-  }
-
-  func addBadge(_ j: [String: Any]) {
-    let size = num(j, "size", 26)
-    let col = parseColor((j["color"] as? String) ?? "#E03131")
-    let box = pill((j["text"] as? String) ?? "?", size: size, color: col, circle: true)
-    register(box, at: CGPoint(x: num(j, "x"), y: num(j, "y")), center: true)
-  }
-
-  private func stroke(_ path: CGPath, _ color: CGColor, width: CGFloat) {
     let line = CAShapeLayer()
     line.path = path
-    line.strokeColor = color
-    line.fillColor = nil
+    line.strokeColor = parseColor((j["color"] as? String) ?? "#E03131").cgColor
     line.lineWidth = width
     line.lineCap = .round
     line.lineJoin = .round
+    if (j["dash"] as? Bool) == true {
+      line.lineDashPattern = [7, 6]
+    }
     layer?.addSublayer(line)
     shapes.append(line)
-  }
-
-  func addLine(_ j: [String: Any], head: Bool) {
-    let p1 = CGPoint(x: num(j, "x1"), y: num(j, "y1"))
-    let p2 = CGPoint(x: num(j, "x2"), y: num(j, "y2"))
-    let col = parseColor((j["color"] as? String) ?? "#E03131").cgColor
-    let lp = CGMutablePath()
-    lp.move(to: p1)
-    lp.addLine(to: p2)
-    stroke(lp, col, width: 4)
-    if head {
-      let angle = atan2(p2.y - p1.y, p2.x - p1.x)
-      let headLen: CGFloat = 16
-      let hp = CGMutablePath()
-      hp.move(to: p2)
-      hp.addLine(to: CGPoint(x: p2.x + headLen * cos(angle + .pi * 0.82),
-                             y: p2.y + headLen * sin(angle + .pi * 0.82)))
-      hp.addLine(to: CGPoint(x: p2.x + headLen * cos(angle - .pi * 0.82),
-                             y: p2.y + headLen * sin(angle - .pi * 0.82)))
-      hp.closeSubpath()
-      let headLayer = CAShapeLayer()
-      headLayer.path = hp
-      headLayer.fillColor = col
-      layer?.addSublayer(headLayer)
-      shapes.append(headLayer)
-    }
     trim()
   }
 
-  func addRect(_ j: [String: Any], fill: Bool) {
-    let r = CGRect(x: num(j, "x"), y: num(j, "y"), width: num(j, "w"), height: num(j, "h"))
-    let path = CGPath(roundedRect: r, cornerWidth: 8, cornerHeight: 8, transform: nil)
-    if fill {
-      let block = CAShapeLayer()
-      block.path = path
-      let col = parseColor((j["color"] as? String) ?? "#E03131", alpha: 0.35)
-      block.fillColor = col.cgColor
-      layer?.addSublayer(block)
-      shapes.append(block)
-    } else {
-      stroke(path, parseColor((j["color"] as? String) ?? "#E03131").cgColor, width: 3)
-    }
-    trim()
+  func addText(_ j: [String: Any]) {
+    let size = min(max(num(j, "size", 26), 8), 64)
+    let text = String(((j["text"] as? String) ?? "").prefix(200))
+    let label = textField(text, size: size,
+                          color: parseColor((j["color"] as? String) ?? "#E03131"))
+    register(label, at: CGPoint(x: num(j, "x"), y: num(j, "y")), center: false)
   }
 
   func clearAll() {
@@ -394,13 +384,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
         continue
       }
       switch op {
-      case "text": view.addText(j, bare: false)
-      case "label": view.addText(j, bare: true)
-      case "arrow": view.addLine(j, head: true)
+      case "label": view.addText(j)
       case "line": view.addLine(j, head: false)
-      case "rect": view.addRect(j, fill: false)
-      case "badge": view.addBadge(j)
-      case "hl": view.addRect(j, fill: true)
+      case "arrow": view.addLine(j, head: true)
       case "clear": view.clearAll()
       case "hide": window.orderOut(nil)
       case "show": window.orderFrontRegardless()
