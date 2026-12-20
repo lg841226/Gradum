@@ -76,7 +76,7 @@ func fail(_ message: String) -> Never {
   exit(1)
 }
 
-// Bundled handwriting font (LXGW WenKai Mono, OFL 1.1) lives next to the
+// Bundled annotation font (LXGW WenKai Mono, OFL 1.1) lives next to the
 // binary in fonts/. Registered per-process at daemon start; nothing is
 // installed system-wide.
 func registerBundledFonts() {
@@ -91,7 +91,7 @@ func registerBundledFonts() {
   }
 }
 
-func handFont(size: CGFloat) -> NSFont? {
+func wenKaiMono(size: CGFloat) -> NSFont? {
   for name in ["LXGW WenKai Mono", "LXGWWenKaiMono-Regular"] {
     if let font = NSFont(name: name, size: size) { return font }
   }
@@ -215,7 +215,7 @@ final class PenView: NSView {
   }
 
   private func labelFont(_ size: CGFloat) -> NSFont {
-    handFont(size: size) ?? .systemFont(ofSize: size, weight: .bold)
+    wenKaiMono(size: size) ?? .systemFont(ofSize: size, weight: .bold)
   }
 
   private func textField(_ text: String, size: CGFloat, color: NSColor) -> NSTextField {
