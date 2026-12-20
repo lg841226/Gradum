@@ -86,7 +86,7 @@ object GradumConfig {
 
   const val DEFAULT_MAX_TOKENS: Int = 200 * 1024
 
-  const val DEFAULT_CONTEXT_WINDOW_SIZE: Int = 8192
+  const val DEFAULT_CONTEXT_WINDOW_SIZE: Int = 16384
 
   const val DEFAULT_OLLAMA_BASE_URL: String = "http://localhost:11434"
 

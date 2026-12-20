@@ -121,7 +121,8 @@ internal fun Application.registerCatalogExtension(core: ServerCore) {
           "parameterSizeB" to entry.parameterSizeB,
           "contextLimit" to entry.contextLimit,
           "contextWindow" to if (entry.providerType == Provider.OLLAMA.wireType) {
-            AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE
+            if (entry.contextLimit > 0) entry.contextLimit.coerceAtMost(AgentConfiguration.AUTO_CONTEXT_WINDOW_CEILING)
+            else AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE
           } else {
             0
           },

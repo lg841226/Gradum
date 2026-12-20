@@ -45,7 +45,8 @@ export function createChatModel() {
       return [];
     }
     state.group = {...state.group, live: false};
-    return [{type: "group:settle", collapse: !state.group.userToggled}];
+    const solo = state.group.tools.length === 1 && !state.group.hasThinking;
+    return [{type: "group:settle", collapse: !state.group.userToggled && !solo, unwrap: solo}];
   }
 
   function reset() {
@@ -97,8 +98,10 @@ export function createChatModel() {
           }
           if (!state.thinking || state.thinking.done) {
             if (!state.group || !state.group.live) {
-              state.group = {live: true, userToggled: false, tools: []};
+              state.group = {live: true, userToggled: false, tools: [], hasThinking: true};
               out.push({type: "group:start"});
+            } else {
+              state.group.hasThinking = true;
             }
             state.thinking = {startedAt: now, text: "", done: false, capped: false};
             out.push({type: "thinking:start", startedAt: now});
@@ -121,7 +124,7 @@ export function createChatModel() {
         case "tool_call": {
           const out = [...closeAgent(now)];
           if (!state.group || !state.group.live) {
-            state.group = {live: true, userToggled: false, tools: []};
+            state.group = {live: true, userToggled: false, tools: [], hasThinking: false};
             out.push({type: "group:start"});
           }
           state.group.tools.push(data);
@@ -201,10 +204,10 @@ export function createChatModel() {
           }
           merged.push({...block});
         }
-        const grouped = merged.some((block) =>
-          block.type === "thinking" || block.type === "toolCall");
+        const toolCount = merged.filter((block) => block.type === "toolCall").length;
+        const grouped = toolCount > 1 || merged.some((block) => block.type === "thinking");
         if (grouped) {
-          state.group = {live: true, userToggled: false, tools: []};
+          state.group = {live: true, userToggled: false, tools: [], hasThinking: false};
           out.push({type: "group:start"});
         }
 
@@ -224,8 +227,12 @@ export function createChatModel() {
               arguments: block.arguments,
               result: block.result,
             };
-            state.group.tools.push(data);
-            out.push({type: "tool:add", data});
+            if (grouped) {
+              state.group.tools.push(data);
+              out.push({type: "tool:add", data});
+            } else {
+              out.push({type: "tool:add", data, bare: true});
+            }
           } else if (block.type === "response") {
             const text = typeof block.content === "string" ? block.content : "";
             state.agent = {open: true, text};

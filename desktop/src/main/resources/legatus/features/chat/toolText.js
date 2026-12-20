@@ -19,7 +19,6 @@ export function asCount(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-// The plugin's parseLineRangePair: "12-20" is a range, "12" is a single line.
 function lineRange(value) {
   const text = asText(value);
   if (!text) {
@@ -45,18 +44,21 @@ export function toolSummary(data) {
   switch (alias) {
     case "ran": {
       const reason = firstText(args.reason);
-      return [reason, args.background === true ? "in background" : ""].filter(Boolean).join(" ");
+      return {
+        text: [reason, args.background === true ? "in background" : ""].filter(Boolean).join(" "),
+        count: "",
+      };
     }
 
     case "written": {
       const path = firstText(args.path);
-      return path ? (path.split("/").pop() || path) : "";
+      return {text: path ? (path.split("/").pop() || path) : "", count: ""};
     }
 
     case "read": {
       const path = firstText(args.path);
       if (!path) {
-        return "";
+        return {text: "", count: ""};
       }
       const [rangeStart, rangeEnd] = lineRange(result.lineRange);
       const start = asCount(result.startLine) ?? rangeStart;
@@ -64,34 +66,31 @@ export function toolSummary(data) {
       const lineText = start !== null && end !== null
         ? `L${start} ~ L${end}`
         : start !== null ? `L${start}` : "";
-      return [path.split("/").pop() || path, lineText].filter(Boolean).join(" ");
+      return {text: [path.split("/").pop() || path, lineText].filter(Boolean).join(" "), count: ""};
     }
 
     case "explored": {
       const depth = asCount(result.depth);
-      return depth === null ? "" : `Depth ${depth}`;
+      return {text: "", count: depth === null ? "" : `Depth ${depth}`};
     }
 
     case "grep":
     case "glob": {
-      const pattern = firstText(args.pattern);
       const total = asCount(alias === "grep" ? result.total_matches : result.total_files);
-      return [pattern, total === null ? "" : `${total} matches`].filter(Boolean).join(" ");
+      return {text: firstText(args.pattern), count: total === null ? "" : `${total} matches`};
     }
 
     case "searched": {
-      const query = firstText(args.query);
       const total = Array.isArray(result.results) ? result.results.length : null;
-      return [query, total === null ? "" : `${total} results`].filter(Boolean).join(" ");
+      return {text: firstText(args.query), count: total === null ? "" : `${total} results`};
     }
 
     case "mcp tools": {
-      const query = firstText(args.query);
       const tools = Array.isArray(result.tools) ? result.tools : null;
       const total = asCount(result.exposed_tools)
         ?? asCount(result.matched)
         ?? (tools ? tools.length : null);
-      return [query, total === null ? "" : `${total} tools`].filter(Boolean).join(" ");
+      return {text: firstText(args.query), count: total === null ? "" : `${total} tools`};
     }
 
     case "planned": {
@@ -99,20 +98,25 @@ export function toolSummary(data) {
         ? result.tasks
         : Array.isArray(args.tasks) ? args.tasks : null;
       if (!tasks) {
-        return "";
+        return {text: "", count: ""};
       }
-      return [firstText(tasks[0]), `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`]
-        .filter(Boolean).join(" ");
+      return {
+        text: firstText(tasks[0]),
+        count: `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`,
+      };
     }
 
     case "completed":
-      return firstText(args.task, result.currentTask, result.skippedTask, result.task, args.content);
+      return {
+        text: firstText(args.task, result.currentTask, result.skippedTask, result.task, args.content),
+        count: "",
+      };
 
     case "delegate":
-      return firstText(result.title, args.title);
+      return {text: firstText(result.title, args.title), count: ""};
 
     default:
-      return "";
+      return {text: "", count: ""};
   }
 }
 

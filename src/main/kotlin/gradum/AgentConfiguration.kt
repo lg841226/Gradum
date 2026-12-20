@@ -197,5 +197,10 @@ data class AgentConfiguration(
     const val DEFAULT_OLLAMA_BASE_URL: String = GradumConfig.DEFAULT_OLLAMA_BASE_URL
     const val DEFAULT_CHAT_COMPLETIONS_PATH: String = GradumConfig.DEFAULT_CHAT_COMPLETIONS_PATH
     const val DEFAULT_CONTEXT_WINDOW_SIZE: Int = GradumConfig.DEFAULT_CONTEXT_WINDOW_SIZE
+
+    // Ceiling for auto-detected local context windows: a model's native limit
+    // (e.g. 262K) must not translate straight into KV-cache memory. An
+    // explicit numCtx override from the client bypasses this.
+    const val AUTO_CONTEXT_WINDOW_CEILING: Int = 32768
   }
 }

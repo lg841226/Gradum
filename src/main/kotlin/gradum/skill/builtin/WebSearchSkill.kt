@@ -131,24 +131,33 @@ class WebSearchSkill : Skill() {
         }
       }
 
-      if (response.status == HttpStatusCode.TooManyRequests)
+      if (!response.status.isSuccess()) {
+        val errorBody: String = runBlocking { response.bodyAsText() }.take(300)
+        val statusValue: Int = response.status.value
+        val (reason, fixHint) = when {
+          statusValue == 401 || statusValue == 403 ->
+            "Tavily rejected the API key (HTTP $statusValue): $errorBody" to
+              "The web search API key is missing, invalid, or out of quota. Ask the user to update plugins.tavily.apiKey in settings.json."
+
+          statusValue == 429 ->
+            "Tavily rate limit exceeded (HTTP 429)." to "Wait a moment and try again."
+
+          statusValue >= 500 ->
+            "Tavily server error (HTTP $statusValue)." to "The service is temporarily down. Try again later, or answer from your own knowledge and note it may be outdated."
+
+          else ->
+            "Tavily request failed (HTTP $statusValue): $errorBody" to "Check the query and try again."
+        }
+        logger.error("Web search failed: status={} body={}", statusValue, errorBody)
         return makeFailure(
           code = "SEARCH_FAILED",
           message = buildXmlError(
             code = "SEARCH_FAILED",
-            message = "Tavily rate limit exceeded (HTTP 429).",
-            fixHint = "Wait a moment and try again."
+            message = reason,
+            fixHint = fixHint
           )
         )
-      if (response.status.value >= 500)
-        return makeFailure(
-          code = "SEARCH_FAILED",
-          message = buildXmlError(
-            code = "SEARCH_FAILED",
-            message = "Tavily server error (HTTP ${response.status.value}).",
-            fixHint = "The service is temporarily down. Try again later."
-          )
-        )
+      }
 
       val bodyText = runBlocking { response.bodyAsText() }
       logger.debug("Tavily response status={} bodyLength={}", response.status, bodyText.length)

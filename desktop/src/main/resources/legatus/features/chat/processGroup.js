@@ -3,6 +3,7 @@ import {copy} from "../../ui/copy.js";
 import {humanizeToolName, toolDetailsText, toolSummary} from "./toolText.js";
 import {createDiffPanel, diffCounts, writeHunks} from "./diffPanel.js";
 import {createRunPanel, ranItems} from "./runPanel.js";
+import {createSearchPanel} from "./searchPanel.js";
 import {attachExpansion} from "./expansion.js";
 
 const TOOL_ICONS = {
@@ -98,9 +99,13 @@ export function createProcessGroup({onToggle} = {}) {
       counts[category] = (counts[category] ?? 0) + 1;
       paint();
     },
-    settle(collapse) {
+    settle(collapse, unwrap) {
       element.dataset.live = "false";
       label.classList.remove("sweep-text");
+      if (unwrap && body.firstElementChild === body.lastElementChild) {
+        element.replaceWith(body.firstElementChild);
+        return;
+      }
       if (collapse) {
         element.open = false;
       }
@@ -118,12 +123,18 @@ export function createToolCapsule(data) {
   label.textContent = humanizeToolName(data.alias || data.tool);
   capsule.append(label);
 
-  const summaryText = toolSummary(data);
-  if (summaryText) {
+  const {text, count} = toolSummary(data);
+  if (text) {
     const summary = document.createElement("span");
     summary.className = "tool-capsule-detail";
-    summary.textContent = summaryText;
+    summary.textContent = text;
     capsule.append(summary);
+  }
+  if (count) {
+    const badge = document.createElement("span");
+    badge.className = "tool-capsule-count";
+    badge.textContent = count;
+    capsule.append(badge);
   }
 
   if (data.success !== true) {
@@ -145,6 +156,9 @@ export function createToolCapsule(data) {
       return capsule;
     }
     return attachExpansion(capsule, createRunPanel(items));
+  }
+  if (alias === "searched") {
+    return attachExpansion(capsule, createSearchPanel(data));
   }
   return capsule;
 }

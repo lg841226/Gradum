@@ -5,16 +5,24 @@ function expansionMotionOff() {
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function toggleExpansion(panel, open) {
-  if (panel._anim) {
-    panel._anim.cancel();
-    panel._anim = null;
+function animateExpansion(element, open, frames) {
+  if (element._anim) {
+    element._anim.cancel();
+    element._anim = null;
   }
   if (expansionMotionOff()) {
-    panel.hidden = !open;
-    return;
+    return null;
   }
-  panel.style.overflow = "hidden";
+  element.style.overflow = "hidden";
+  const anim = element.animate(frames, {
+    duration: open ? 320 : 220,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  });
+  element._anim = anim;
+  return anim;
+}
+
+function toggleExpansion(panel, open) {
   panel.hidden = false;
   const height = `${panel.scrollHeight}px`;
   const frames = open
@@ -26,11 +34,13 @@ function toggleExpansion(panel, open) {
       {height, opacity: 1, filter: "blur(0px)"},
       {height: "0px", opacity: 0, filter: "blur(4px)"},
     ];
-  const anim = panel.animate(frames, {
-    duration: open ? 320 : 220,
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-  });
-  panel._anim = anim;
+
+  const anim = animateExpansion(panel, open, frames);
+  if (!anim) {
+    panel.hidden = !open;
+    return;
+  }
+
   anim.finished.then(() => {
     if (panel._anim !== anim) {
       return;
@@ -40,6 +50,26 @@ function toggleExpansion(panel, open) {
     if (!open) {
       panel.hidden = true;
     }
+  }).catch(() => {
+  });
+}
+
+export function slideExpansion(element, open, settle) {
+  const from = element.offsetHeight;
+  settle();
+  const to = element.offsetHeight;
+  const anim = animateExpansion(element, open, [{height: `${from}px`}, {height: `${to}px`}]);
+  if (!anim) {
+    return;
+  }
+  element.style.maxHeight = "none";
+  anim.finished.then(() => {
+    if (element._anim !== anim) {
+      return;
+    }
+    element._anim = null;
+    element.style.overflow = "";
+    element.style.maxHeight = "";
   }).catch(() => {
   });
 }

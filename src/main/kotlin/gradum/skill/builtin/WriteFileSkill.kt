@@ -212,7 +212,7 @@ class WriteFileSkill : Skill() {
         message = buildXmlError(
           code = "FILE_NOT_FOUND",
           message = "Edit File not found: $filePath",
-          fixHint = "Check the current file path. you could run_cmd to find the correct path."
+          fixHint = "The file does not exist, so an oldString edit is impossible. To create it, omit oldString and pass the entire content as newString. If you meant to edit, verify the path with run_cmd first."
         ), context = mapOf("path" to resolvedPath.toString())
       )
     } catch (editException: Exception) {
@@ -340,7 +340,7 @@ class WriteFileSkill : Skill() {
         message = buildXmlError(
           code = "FILE_NOT_FOUND",
           message = "File not found: $filePath",
-          fixHint = "Check the file path. Use run_cmd tool to find the correct path."
+          fixHint = "The file does not exist, so an oldString edit is impossible. To create it, omit oldString and pass the entire content as newString. If you meant to edit, verify the path with run_cmd first."
         ), context = mapOf("path" to resolvedPath.toString())
       )
     } catch (editException: Exception) {

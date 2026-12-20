@@ -241,8 +241,9 @@ class ContextManager(private val outputDirectory: Path) {
   // command output change over time), so they are deliberately not stored:
   // the model re-runs a tool when it needs fresh data.
   //
-  // System messages are dropped here because they are re-injected fresh on
-  // every request. No message-count truncation happens on this path; the
+  // The leading system message (the prompt) is dropped here because it is
+  // re-injected fresh on every request; mid-list system records persist.
+  // No message-count truncation happens on this path; the
   // request-side budget (MessageHistoryTruncator) decides how much history
   // is re-sent to the model.
   private fun cleanMessageHistory(messages: List<MessageRecord>): List<MessageRecord> {
@@ -254,9 +255,9 @@ class ContextManager(private val outputDirectory: Path) {
 
     val cleanedMessages: MutableList<MessageRecord> = mutableListOf()
 
-    for (message in messages) {
+    for ((index, message) in messages.withIndex()) {
       when (message) {
-        is SystemMessageRecord -> continue
+        is SystemMessageRecord -> if (index > 0) cleanedMessages.add(message)
 
         is AssistantMessageRecord -> {
           if (message.content.isNotBlank() || message.toolCalls.isNotEmpty()) {

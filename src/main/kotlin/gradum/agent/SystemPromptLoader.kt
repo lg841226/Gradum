@@ -64,6 +64,7 @@ class SystemPromptLoader(private val configuration: AgentConfiguration) {
     val schemaVariant: SchemaVariant = SchemaVariant.resolve(configuration.modelName)
     val substitutedContent: String = promptContent
       .replace("{{OS}}", "$osName $osVersion")
+      .replace("{{MODEL}}", configuration.modelName)
       .replace("{{MODE}}", modeSection)
       .replace("{{SCHEMA_VARIANT}}", schemaVariant.name)
 

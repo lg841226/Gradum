@@ -164,8 +164,14 @@ function appendDiffRow(wrap, row) {
       code.append(word);
     }
     if (tail) code.append(document.createTextNode(tail));
+    if (!code.childNodes.length) {
+      code.textContent = "\u00A0";
+    }
   } else {
     code.textContent = row.text || "\u00A0";
+  }
+  if (!row.text && row.type !== "ctx") {
+    el.dataset.blank = "true";
   }
   el.append(code);
   wrap.append(el);
@@ -191,12 +197,28 @@ function collectHunkRows(hunk, hunkId) {
 // page boundary cuts through the hunk list.
 function appendHunkRows(body, rows) {
   let current = null;
-  for (const row of rows) {
+  for (let k = 0; k < rows.length; k++) {
+    const row = rows[k];
     if (!current || current.dataset.hunk !== String(row.hunkId)) {
       current = document.createElement("div");
       current.className = "diff-hunk";
       current.dataset.hunk = String(row.hunkId);
       body.append(current);
+    }
+    if (!row.text && row.type !== "ctx") {
+      let run = 1;
+      while (k + run < rows.length && rows[k + run].hunkId === row.hunkId
+      && !rows[k + run].text && rows[k + run].type !== "ctx") {
+        run++;
+      }
+      if (run > 1) {
+        const band = document.createElement("div");
+        band.className = "diff-line diff-blank-run";
+        band.style.setProperty("--blank-rows", String(run));
+        current.append(band);
+        k += run - 1;
+        continue;
+      }
     }
     appendDiffRow(current, row);
   }

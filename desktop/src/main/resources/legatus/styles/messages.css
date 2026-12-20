@@ -200,6 +200,12 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    color: var(--text-dim);
+}
+
+.assistant .tool-capsule-count {
+    flex: none;
+    white-space: nowrap;
     color: var(--text-mute);
 }
 
@@ -252,11 +258,11 @@
    1px border plus 45° stripes instead of a solid fill. */
 .assistant .diffstat-seg-del {
     background: repeating-linear-gradient(
-        45deg,
-        var(--error) 0,
-        var(--error) 1px,
-        transparent 1px,
-        transparent 3px
+            45deg,
+            var(--error) 0,
+            var(--error) 1px,
+            transparent 1px,
+            transparent 3px
     );
     box-shadow: inset 0 0 0 1px var(--error);
 }
@@ -326,24 +332,25 @@
 }
 
 .assistant .diff-hunk {
+    display: grid;
     border-radius: var(--radius-control);
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
+    grid-template-columns: minmax(100%, max-content);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .assistant .diff-line {
     display: flex;
-    min-width: 0;
-    line-height: 1.5;
+    padding-left: var(--space-2);
+    line-height: var(--line-height-code);
     padding-block: calc(3px * var(--ui-scale));
     border-left: calc(3px * var(--ui-scale)) solid transparent;
-    padding-left: var(--space-2);
 }
 
 .assistant .diff-code {
     color: var(--text);
-    white-space: pre-wrap;
-    word-break: break-all;
+    white-space: pre;
     padding-right: var(--space-2);
 }
 
@@ -381,13 +388,31 @@
     border-radius: 2px;
 }
 
+.assistant .diff-line[data-blank],
+.assistant .diff-blank-run {
+    background: repeating-linear-gradient(
+            45deg,
+            color-mix(in srgb, var(--text-mute) 30%, transparent) 0,
+            color-mix(in srgb, var(--text-mute) 30%, transparent) 1px,
+            transparent 1px,
+            transparent 7px
+    ),
+    color-mix(in srgb, var(--text-mute) 8%, transparent);
+    border-left-color: color-mix(in srgb, var(--text-mute) 50%, transparent);
+}
+
+.assistant .diff-blank-run {
+    --blank-rows: 1;
+    min-height: calc(var(--blank-rows) * (var(--line-height-code) + 6px * var(--ui-scale)));
+}
+
 .assistant .run-line {
     display: flex;
     min-width: 0;
-    line-height: 1.5;
+    padding-left: var(--space-2);
+    line-height: var(--line-height-code);
     padding-block: calc(3px * var(--ui-scale));
     border-left: calc(3px * var(--ui-scale)) solid transparent;
-    padding-left: var(--space-2);
 }
 
 .assistant .run-out {
@@ -424,6 +449,97 @@
     letter-spacing: 0.06em;
     font-size: 0.85em;
     margin-top: var(--space-1);
+}
+
+/* Search results are prose, not code: the panel opts out of the monospace
+   inherited from .tool-capsule-diff. */
+.assistant .search-panel {
+    font-family: var(--font-ui), system-ui;
+}
+
+.assistant .search-row {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(8px * var(--ui-scale));
+    padding: calc(6px * var(--ui-scale)) calc(8px * var(--ui-scale));
+    border-radius: calc(6px * var(--ui-scale));
+}
+
+.assistant .search-row:hover {
+    background: color-mix(in srgb, var(--text-mute) 7%, transparent);
+}
+
+.assistant .search-rank {
+    flex: none;
+    text-align: right;
+    color: var(--text-mute);
+    font-family: var(--font-ui), system-ui;
+    font-size: var(--font-size-small);
+    width: calc(16px * var(--ui-scale));
+    padding-top: calc(2px * var(--ui-scale));
+}
+
+.assistant .search-fav {
+    flex: none;
+    text-align: center;
+    object-fit: contain;
+    border-radius: 50%;
+    color: var(--text-dim);
+    width: calc(18px * var(--ui-scale));
+    height: calc(18px * var(--ui-scale));
+    margin-top: calc(2px * var(--ui-scale));
+    font-size: calc(11px * var(--ui-scale));
+    line-height: calc(18px * var(--ui-scale));
+    background: color-mix(in srgb, var(--text-mute) 12%, transparent);
+}
+
+.assistant .search-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(2px * var(--ui-scale));
+}
+
+.assistant .search-top {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: calc(8px * var(--ui-scale));
+}
+
+.assistant .search-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    color: var(--text);
+    font-size: calc(13px * var(--ui-scale));
+}
+
+.assistant .search-title:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.assistant .search-dom {
+    flex: none;
+    color: var(--text-mute);
+    font-size: calc(11px * var(--ui-scale));
+}
+
+.assistant .search-snip {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--text-dim);
+    font-size: calc(12px * var(--ui-scale));
+}
+
+.assistant .search-note {
+    color: var(--text-dim);
+    padding: calc(4px * var(--ui-scale)) 0;
+    font-size: calc(13px * var(--ui-scale));
 }
 
 .assistant .ask-card {
@@ -475,14 +591,14 @@
 }
 
 .assistant .ask-button {
+    border: 0;
     font: inherit;
     cursor: pointer;
-    border: 0;
-    gap: var(--space-2);
-    color: var(--text);
     display: inline-flex;
     align-items: center;
     background: transparent;
+    color: var(--text);
+    gap: var(--space-2);
     padding: 0 var(--space-2);
     height: var(--control-height);
     font-size: var(--font-size-ui);
@@ -522,12 +638,12 @@
 
 .assistant .ask-input input {
     flex: 1;
+    padding: 0;
     min-width: 0;
+    border: none;
     outline: none;
     font: inherit;
-    color: var(--text);
-    padding: 0;
     background: transparent;
+    color: var(--text);
     height: var(--control-height);
-    border: none;
 }

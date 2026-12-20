@@ -437,11 +437,23 @@ function lookupDisplayName(key) {
     return null;
   }
   let current = key;
+  const extras = [];
   while (current.includes("-")) {
-    current = current.slice(0, current.lastIndexOf("-"));
+    const cut = current.lastIndexOf("-");
+    const tail = current.slice(cut + 1);
+    current = current.slice(0, cut);
+    if (!/^\d+(\.\d+)?[bm]$/i.test(tail)) {
+      extras.unshift(tail);
+    }
     hit = MODEL_DISPLAY_NAMES.get(current);
     if (hit !== undefined) {
-      return hit;
+      if (extras.length === 0) {
+        return hit;
+      }
+      const extraText = extras
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
+      return `${hit} ${extraText}`;
     }
   }
   return null;

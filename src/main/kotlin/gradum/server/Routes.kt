@@ -7,6 +7,7 @@ import gradum.Provider
 import gradum.agent.Agent
 import gradum.agent.AttachmentPayload
 import gradum.agent.GradumEventType
+import gradum.client.OllamaModelCatalog
 import gradum.client.ThinkingLevel
 import gradum.logging.EventStreamDump
 import gradum.server.ConfigOverrides.Companion.fromRequestMap
@@ -38,6 +39,13 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 private val logger: Logger = LoggerFactory.getLogger("GradumServerRoutes")
+
+private suspend fun resolveLocalContextWindow(provider: Provider, baseUrl: String, modelName: String): Int {
+  if (provider != Provider.OLLAMA) return AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE
+  val contextLength: Int = OllamaModelCatalog(baseUrl = baseUrl).capabilitiesFor(modelName = modelName).contextLength
+  return if (contextLength > 0) contextLength.coerceAtMost(AgentConfiguration.AUTO_CONTEXT_WINDOW_CEILING)
+  else AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE
+}
 
 @Serializable
 data class EventsRequestBody(
@@ -289,7 +297,12 @@ internal fun Application.registerCoreRoutes(core: ServerCore) {
           else ThinkingLevel.OFF,
         timeoutSeconds = configOverrides.timeout ?: AgentConfiguration.DEFAULT_TIMEOUT_SECONDS,
         temperatureValue = configOverrides.temperature ?: AgentConfiguration.DEFAULT_TEMPERATURE,
-        contextWindowSize = configOverrides.numCtx ?: AgentConfiguration.DEFAULT_CONTEXT_WINDOW_SIZE,
+        contextWindowSize = configOverrides.numCtx
+          ?: resolveLocalContextWindow(
+            provider = resolvedProvider,
+            baseUrl = resolvedBaseUrl,
+            modelName = resolvedModelName
+          ),
         keepAliveMinutes = configOverrides.keepAliveMinutes ?: serverConfiguration.defaultKeepAliveMinutes,
         maxTokensToGenerate = configOverrides.numPredict ?: AgentConfiguration.DEFAULT_MAX_TOKENS_TO_GENERATE,
         sessionId = resolvedSessionId,

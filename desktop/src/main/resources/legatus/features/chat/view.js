@@ -3,7 +3,8 @@ import {copy} from "../../ui/copy.js";
 import {createIconButton} from "../../ui/components/button.js";
 import {createIcon} from "../../ui/components/icon.js";
 import {renderAskCard} from "./askCard.js";
-import {createProcessGroup} from "./processGroup.js";
+import {slideExpansion} from "./expansion.js";
+import {createProcessGroup, createToolCapsule} from "./processGroup.js";
 import {createThinkingBlock} from "./thinking.js";
 
 const MINUTE_MS = 60_000;
@@ -100,6 +101,31 @@ function renderUserText(bubble, text, onOpenFile) {
   if (cursor < text.length) {
     bubble.append(text.slice(cursor));
   }
+}
+
+function attachUserCollapse(bubble) {
+  requestAnimationFrame(() => {
+    bubble.classList.add("bubble-clamped");
+    if (bubble.scrollHeight <= bubble.clientHeight + 4) {
+      bubble.classList.remove("bubble-clamped");
+      return;
+    }
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "bubble-toggle";
+    toggle.title = "Expand";
+    toggle.append(createIcon({name: "chevron-down", size: 22}));
+    let open = false;
+    toggle.addEventListener("click", () => {
+      open = !open;
+      slideExpansion(bubble, open, () => {
+        bubble.classList.toggle("bubble-open", open);
+        toggle.classList.toggle("bubble-toggle-open", open);
+        toggle.title = open ? "Collapse" : "Expand";
+      });
+    });
+    bubble.append(toggle);
+  });
 }
 
 export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpenFile}) {
@@ -330,6 +356,7 @@ export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpe
         }
         append(turn);
         enterBubble(bubble, silent);
+        attachUserCollapse(bubble);
         break;
       }
 
@@ -390,11 +417,15 @@ export function createChatView({messages, askSlot, onGroupToggle, onRetry, onOpe
         break;
 
       case "group:settle":
-        group?.settle(effect.collapse);
+        group?.settle(effect.collapse, effect.unwrap);
         break;
 
       case "tool:add":
-        ensureGroup().addTool(effect.data);
+        if (effect.bare) {
+          append(createToolCapsule(effect.data));
+        } else {
+          ensureGroup().addTool(effect.data);
+        }
         scrollBottom();
         break;
 
