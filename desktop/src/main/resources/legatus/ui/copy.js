@@ -46,6 +46,18 @@ export const copy = {
     permissions: "Permissions",
     noModels: "No models available",
     runtimeDefault: "Runtime Default",
+    thinkEffort: {
+      back: "Back to models",
+      forward: "Thinking settings",
+      on: ["On", "This model has no effort levels"],
+      noThink: ["None", "Selected model does not support thinking"],
+      levels: {
+        off: ["None", "Without thinking and fastest responses"],
+        low: ["Low", "Light thinking for simple edits"],
+        medium: ["Medium", "Balanced speed and depth"],
+        high: ["High", "Deep thinking for long horizon tasks"],
+      },
+    },
     askTitle: "Approval Required",
     askTitles: {
       "gradum.ask.run_cmd.title": "Do you want agent to execute this command?",

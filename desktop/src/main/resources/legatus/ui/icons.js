@@ -25,9 +25,8 @@ export const icons = {
 
   // expui/general/chevronDown.svg
   "chevron-down": '<path d="M11.5 6.25L8 9.75L4.5 6.25" stroke-width="1" stroke-linecap="round"/>',
-
-  // expui/general/chevronRight.svg
-  "chevron-right": '<path d="M6 11.5L9.5 8L6 4.5" stroke-width="1" stroke-linecap="round"/>',
+  "chevron-left": '<path d="M9.75 4.5L6.25 8L9.75 11.5" stroke-width="1" stroke-linecap="round"/>',
+  "chevron-right": '<path d="M6.25 4.5L9.75 8L6.25 11.5" stroke-width="1" stroke-linecap="round"/>',
 
   // The platform's breadcrumb double chevron, verbatim
   "chevrons": '<path d="M7.5 11.5L12 7L7.5 2.5M2.5 11.5L7 7L2.5 2.5"'

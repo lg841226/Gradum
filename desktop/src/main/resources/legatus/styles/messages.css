@@ -1,5 +1,5 @@
 .assistant .pending-status {
-    font-weight: 500;
+    font-weight: var(--weight-regular);
 }
 
 .assistant .ask-error {
@@ -96,7 +96,7 @@
 }
 
 .assistant .thinking-label {
-    font-weight: 500;
+    font-weight: var(--weight-regular);
     font-feature-settings: "tnum";
 }
 
@@ -111,6 +111,10 @@
 }
 
 .assistant details.thinking:not([open]) > summary > svg:last-child {
+    transform: rotate(-90deg);
+}
+
+.assistant details.thinking[data-closing="true"] > summary > svg:last-child {
     transform: rotate(-90deg);
 }
 
@@ -168,7 +172,7 @@
 }
 
 .assistant .tool-group-label {
-    font-weight: 500;
+    font-weight: var(--weight-regular);
 }
 
 .assistant .tool-group-body {
@@ -191,7 +195,7 @@
 }
 
 .assistant .tool-capsule-label {
-    font-weight: 500;
+    font-weight: var(--weight-regular);
     white-space: nowrap;
 }
 
@@ -425,7 +429,7 @@
 
 .assistant .run-err-code {
     color: var(--error);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .assistant .run-hint {

@@ -204,15 +204,31 @@ export function createChatModel() {
           }
           merged.push({...block});
         }
-        const toolCount = merged.filter((block) => block.type === "toolCall").length;
-        const grouped = toolCount > 1 || merged.some((block) => block.type === "thinking");
-        if (grouped) {
-          state.group = {live: true, userToggled: false, tools: [], hasThinking: false};
-          out.push({type: "group:start"});
-        }
+
+        let groupOpen = false;
+        let groupTools = 0;
+        let groupThinking = false;
+        const settleHistoryGroup = () => {
+          if (!groupOpen) {
+            return;
+          }
+          const solo = groupTools === 1 && !groupThinking;
+          state.group = {...state.group, live: false};
+          out.push({type: "group:settle", collapse: !solo, unwrap: solo});
+          groupOpen = false;
+        };
 
         for (const block of merged) {
           if (block.type === "thinking") {
+            if (!groupOpen) {
+              state.group = {live: true, userToggled: false, tools: [], hasThinking: true};
+              out.push({type: "group:start"});
+              groupOpen = true;
+              groupTools = 0;
+              groupThinking = false;
+            }
+            groupThinking = true;
+            state.group.hasThinking = true;
             const text = typeof block.content === "string" ? block.content : "";
             state.thinking = {startedAt: now, text, done: true, elapsed: 0};
             out.push(
@@ -221,19 +237,24 @@ export function createChatModel() {
               {type: "thinking:finish", elapsed: -1},
             );
           } else if (block.type === "toolCall") {
+            if (!groupOpen) {
+              state.group = {live: true, userToggled: false, tools: [], hasThinking: false};
+              out.push({type: "group:start"});
+              groupOpen = true;
+              groupTools = 0;
+              groupThinking = false;
+            }
             const data = {
               alias: block.alias ?? block.toolCallId,
               success: block.success !== false,
               arguments: block.arguments,
               result: block.result,
             };
-            if (grouped) {
-              state.group.tools.push(data);
-              out.push({type: "tool:add", data});
-            } else {
-              out.push({type: "tool:add", data, bare: true});
-            }
+            groupTools += 1;
+            state.group.tools.push(data);
+            out.push({type: "tool:add", data});
           } else if (block.type === "response") {
+            settleHistoryGroup();
             const text = typeof block.content === "string" ? block.content : "";
             state.agent = {open: true, text};
             out.push({type: "agent:start"}, {type: "agent:update", text});
@@ -242,10 +263,7 @@ export function createChatModel() {
           }
         }
 
-        if (grouped) {
-          state.group = {...state.group, live: false};
-          out.push({type: "group:settle", collapse: true});
-        }
+        settleHistoryGroup();
       }
       return out;
     },

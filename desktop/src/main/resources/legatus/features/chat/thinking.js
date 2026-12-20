@@ -1,5 +1,6 @@
 import {createIcon} from "../../ui/components/icon.js";
 import {copy} from "../../ui/copy.js";
+import {toggleExpansion} from "./expansion.js";
 
 export function createThinkingBlock({startedAt}) {
   const element = document.createElement("details");
@@ -16,6 +17,27 @@ export function createThinkingBlock({startedAt}) {
   const body = document.createElement("div");
   body.className = "thinking-body";
   element.append(summary, body);
+
+  summary.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (element.dataset.busy === "true") {
+      return;
+    }
+    element.dataset.busy = "true";
+    if (!element.open) {
+      element.open = true;
+      toggleExpansion(body, true, () => {
+        delete element.dataset.busy;
+      });
+      return;
+    }
+    element.dataset.closing = "true";
+    toggleExpansion(body, false, () => {
+      element.open = false;
+      delete element.dataset.closing;
+      delete element.dataset.busy;
+    });
+  });
 
   let timer = null;
 

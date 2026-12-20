@@ -349,7 +349,7 @@ html.desktop-shell .messages {
 
 .slot-empty-title {
     font-size: var(--font-size-ui);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .statusbar {
@@ -531,7 +531,7 @@ button.statusbar-strip-item:hover {
 }
 
 .notification-title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .notification-source {

@@ -732,6 +732,7 @@ export function mountAssistant(store, {panel, onOpenFile}) {
       loadContext: true,
       model: forUi.modelPicker.value() || null,
       toolMode: forUi.permissionPicker.value(),
+      ...forUi.modelPicker.thinkState(),
     });
     if (!started) {
       return;

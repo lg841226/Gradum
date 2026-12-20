@@ -162,11 +162,8 @@ object SessionHistoryReader {
     }
   }
 
-  // Folds every consecutive assistant / tool row from [startIndex] into one turn
   private fun foldedTurn(messages: List<Map<String, Any?>>, startIndex: Int): FoldedTurn {
-    val thinkingParts: MutableList<String> = mutableListOf()
-    val responseParts: MutableList<String> = mutableListOf()
-    val toolCalls: MutableList<ProjectedToolCall> = mutableListOf()
+    val segments: MutableList<Map<String, Any?>> = mutableListOf()
     var modelName = ""
     var id = ""
     var tokenUsage: Map<String, Any>? = null
@@ -177,9 +174,26 @@ object SessionHistoryReader {
         "assistant" -> {
           val span: AssistantSpan = readAssistant(messages, index)
           val row: AssistantRow = span.row
-          if (row.thinking.isNotBlank()) thinkingParts.add(row.thinking)
-          if (row.response.isNotBlank()) responseParts.add(row.response)
-          toolCalls.addAll(row.toolCalls)
+          if (row.thinking.isNotBlank()) {
+            segments.add(mapOf("type" to "thinking", "content" to row.thinking))
+          }
+          for (call: ProjectedToolCall in row.toolCalls) {
+            val arguments: Map<String, Any?> = argumentsObject(call.arguments) +
+              if (call.name == DELEGATE_TOOL_NAME) mapOf("pending" to false) else emptyMap()
+            segments.add(
+              mapOf(
+                "type" to "toolCall",
+                "toolCallId" to call.callId,
+                "alias" to call.alias.ifBlank { call.name },
+                "success" to true,
+                "result" to call.result,
+                "arguments" to arguments
+              )
+            )
+          }
+          if (row.response.isNotBlank()) {
+            segments.add(mapOf("type" to "response", "content" to row.response))
+          }
           if (modelName.isBlank()) modelName = row.modelName
           if (id.isBlank()) id = row.id
           if (row.tokenUsage != null) tokenUsage = row.tokenUsage
@@ -191,11 +205,9 @@ object SessionHistoryReader {
       }
     }
 
-    val thinking: String = thinkingParts.joinToString(separator = "\n\n")
-    val response: String = responseParts.joinToString(separator = "\n\n")
     val bubble: Map<String, Any?>? =
-      if (thinking.isNotBlank() || response.isNotBlank() || toolCalls.isNotEmpty()) {
-        assistantBubble(id, modelName, thinking, toolCalls, response, tokenUsage)
+      if (segments.isNotEmpty()) {
+        assistantBubble(id, modelName, segments, tokenUsage)
       } else {
         null
       }
@@ -219,33 +231,9 @@ object SessionHistoryReader {
   private fun assistantBubble(
     id: String,
     modelName: String,
-    thinking: String,
-    toolCalls: List<ProjectedToolCall>,
-    response: String,
+    blocks: List<Map<String, Any?>>,
     tokenUsage: Map<String, Any>?
   ): Map<String, Any?> {
-    val blocks: MutableList<Map<String, Any?>> = mutableListOf()
-    if (thinking.isNotBlank())
-      blocks.add(mapOf("type" to "thinking", "content" to thinking))
-
-    for (call: ProjectedToolCall in toolCalls) {
-      val arguments: Map<String, Any?> = argumentsObject(call.arguments) +
-        if (call.name == DELEGATE_TOOL_NAME) mapOf("pending" to false) else emptyMap()
-      blocks.add(
-        mapOf(
-          "type" to "toolCall",
-          "toolCallId" to call.callId,
-          "alias" to call.alias.ifBlank { call.name },
-          "success" to true,
-          "result" to call.result,
-          "arguments" to arguments
-        )
-      )
-    }
-
-    if (response.isNotBlank())
-      blocks.add(mapOf("type" to "response", "content" to response))
-
     val bubble: MutableMap<String, Any?> = mutableMapOf(
       "role" to "assistant",
       "id" to id,

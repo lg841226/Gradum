@@ -22,7 +22,7 @@ function animateExpansion(element, open, frames) {
   return anim;
 }
 
-function toggleExpansion(panel, open) {
+export function toggleExpansion(panel, open, done) {
   panel.hidden = false;
   const height = `${panel.scrollHeight}px`;
   const frames = open
@@ -38,6 +38,7 @@ function toggleExpansion(panel, open) {
   const anim = animateExpansion(panel, open, frames);
   if (!anim) {
     panel.hidden = !open;
+    done?.();
     return;
   }
 
@@ -50,6 +51,7 @@ function toggleExpansion(panel, open) {
     if (!open) {
       panel.hidden = true;
     }
+    done?.();
   }).catch(() => {
   });
 }
