@@ -121,6 +121,8 @@ cmd_reset() {
   local targets=("$@")
   [ ${#targets[@]} -gt 0 ] || read -r -a targets <<< "$(players_for "$task")"
   mkdir -p "$RUNS/$task"
+  # Objective wall-clock origin for timeboxed tasks (grade.sh reads ../.start).
+  date +%s > "$RUNS/$task/.start"
   for p in "${targets[@]}"; do
     safe_rm_run "$task" "$p"
     cp -R "$TASKS/$task/seed" "$RUNS/$task/$p"
@@ -184,11 +186,16 @@ cmd_verify() {
   task_dir "$task"
   [ -d "$TASKS/$task/solution" ] || die "solution/ missing: generated tasks must ship a reference solution"
   mkdir -p "$RUNS/$task"
+  date +%s > "$RUNS/$task/.start"
   rm -rf "$RUNS/$task/.verify-seed" "$RUNS/$task/.verify-solution"
   cp -R "$TASKS/$task/seed" "$RUNS/$task/.verify-seed"
   cp -R "$TASKS/$task/solution" "$RUNS/$task/.verify-solution"
   scrub_caches "$RUNS/$task/.verify-seed"
   scrub_caches "$RUNS/$task/.verify-solution"
+  # Optional per-task hook: make the solution copy gradeable (e.g. fresh timestamps).
+  if [ -f "$RUNS/$task/.verify-solution/SETUP.sh" ]; then
+    (cd "$RUNS/$task/.verify-solution" && bash SETUP.sh)
+  fi
 
   echo "-- seed (expect FAIL lines)"
   local seed_out seed_fails
