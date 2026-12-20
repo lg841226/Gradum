@@ -223,14 +223,13 @@ final class PenView: NSView {
     label.font = labelFont(size)
     label.textColor = color
     label.sizeToFit()
-    // Shrink once if the line is wider than the canvas, so no text is lost
-    // off-screen (clampOrigin can only move the box, not narrow it).
+
     let maxW = bounds.width - 16
     if label.frame.width > maxW, label.frame.width > 0 {
       label.font = labelFont(max(8, floor(size * maxW / label.frame.width)))
       label.sizeToFit()
     }
-    // Bare text must stay readable over any wallpaper or window content.
+
     label.wantsLayer = true
     label.layer?.shadowColor = NSColor.black.cgColor
     label.layer?.shadowOpacity = 0.35
@@ -313,8 +312,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
   func applicationDidFinishLaunching(_ note: Notification) {
     guard let screen = NSScreen.main else { exit(1) }
     let frame = screen.frame
-    // Order matters: drain stale commands first, publish size, then the pid
-    // (pid file is the readiness signal the CLI waits on).
     try? "".write(toFile: cmdPath, atomically: true, encoding: .utf8)
     try? "SCREEN \(Int(frame.width)) \(Int(frame.height))"
       .write(toFile: infoPath, atomically: true, encoding: .utf8)
@@ -334,8 +331,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
     window.contentView = view
     window.orderFrontRegardless()
 
-    // Timers fire on the main run loop; assumeIsolated keeps strict
-    // concurrency (Swift 6 mode in the IDE) satisfied.
     timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
         self?.consume()

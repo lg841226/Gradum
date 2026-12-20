@@ -349,11 +349,13 @@ export function mountSettings(store, {canvas, theme}) {
 
   const applyAccent = (state) => {
     const accent = ACCENTS.find((entry) => entry.id === state.accentColor) ?? ACCENTS[0];
-    if (accent.id === appliedAccent) {
+    const skin = state.cnySkin === true;
+    const key = `${skin}:${accent.id}`;
+    if (key === appliedAccent) {
       return;
     }
-    appliedAccent = accent.id;
-    if (accent.id === DEFAULT_ACCENT) {
+    appliedAccent = key;
+    if (skin || accent.id === DEFAULT_ACCENT) {
       canvas.style.removeProperty("--accent");
     } else {
       canvas.style.setProperty("--accent", accent.value);
