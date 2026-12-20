@@ -6,6 +6,7 @@ import {mountMenubar} from "./features/menubar.js";
 import {mountMonitor} from "./features/monitor.js";
 import {mountOffline} from "./features/offline.js";
 import {mountSettings} from "./features/settings.js";
+import {mountSkins} from "./features/skins/index.js";
 import {mountStatusBar} from "./features/statusbar.js";
 import {createPanelRegistry, mountPanelRegistry} from "./features/panelRegistry.js";
 import {mountTooltip} from "./ui/components/tooltip.js";
@@ -117,6 +118,8 @@ try {
 
   const theme = createTheme(canvas);
   theme.start();
+
+  mountSkins(store, canvas);
 
   mountCommands(canvas, commands, {store});
 

@@ -1,6 +1,7 @@
 import {clampShare} from "./layout.js";
 import {CODE_FONT_FAMILIES, defaultFontFamily} from "./fonts.js";
 import {ACCENTS, DEFAULT_ACCENT} from "./theme.js";
+import {SKIN_IDS} from "../features/skins/index.js";
 import {SLOT_VIEW_NAMES} from "../features/slots.js";
 
 const SPLIT_DIRECTIONS = ["right", "down"];
@@ -15,7 +16,7 @@ export const STATE_SCHEMA = {
   codeLineHeight: {default: 1.5, layout: {type: "number", enum: [1.2, 1.4, 1.5, 1.6, 1.8, 2]}},
   performanceMode: {default: false, layout: {type: "boolean"}},
   glowEnabled: {default: true, layout: {type: "boolean"}},
-  cnySkin: {default: false, layout: {type: "boolean"}},
+  skin: {default: "off", layout: {type: "string", enum: SKIN_IDS}},
   accentColor: {default: DEFAULT_ACCENT, layout: {type: "string", enum: ACCENTS.map((accent) => accent.id)}},
   rememberSize: {default: true, layout: {type: "boolean"}},
   settingsX: {default: null, layout: {type: "number", clamp: (value) => Math.max(0, value)}},

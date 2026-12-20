@@ -5,6 +5,7 @@ import {createSelect} from "../ui/components/select.js";
 import {createSwitch, setSwitchValue} from "../ui/components/switch.js";
 import {copy} from "../ui/copy.js";
 import {ACCENTS, DEFAULT_ACCENT} from "../core/theme.js";
+import {SKINS} from "./skins/index.js";
 import {applyCodeFontFamily, CODE_FONT_FAMILIES, defaultFontFamily, remeasureAfterFonts,} from "../core/fonts.js";
 
 const SCALES = [0.9, 1, 1.1, 1.25];
@@ -143,10 +144,15 @@ export function mountSettings(store, {canvas, theme}) {
     onChange: (value) => store.setState({glowEnabled: value}),
   });
 
-  const cnySkinSwitch = createSwitch({
-    label: constraints.appearance.cnySkin,
-    checked: store.getState().cnySkin === true,
-    onChange: (value) => store.setState({cnySkin: value}),
+  const skinSelect = createSelect({
+    label: constraints.appearance.themePack,
+    options: [
+      {value: "off", label: constraints.appearance.themePackOff},
+      ...SKINS.map(({id, label}) => ({value: id, label})),
+    ],
+    value: store.getState().skin ?? "off",
+    portal: canvas,
+    onChange: (value) => store.setState({skin: value}),
   });
 
   const selects = [
@@ -156,6 +162,7 @@ export function mountSettings(store, {canvas, theme}) {
     codeFontSelect,
     codeFamilyPicker,
     lineHeightSelect,
+    skinSelect,
   ];
   const closeMenus = () => {
     for (const select of selects) {
@@ -198,7 +205,7 @@ export function mountSettings(store, {canvas, theme}) {
       createRow(constraints.appearance.scale, constraints.appearance.scaleDetail, scaleSelect.element),
       createRow(constraints.appearance.interfaceFont, constraints.appearance.interfaceFontDetail, uiFontSelect.element),
       createRow(constraints.appearance.backgroundGlow, constraints.appearance.backgroundGlowDetail, glowSwitch),
-      createRow(constraints.appearance.cnySkin, constraints.appearance.cnySkinDetail, cnySkinSwitch),
+      createRow(constraints.appearance.themePack, constraints.appearance.themePackDetail, skinSelect.element),
     ]),
     createCard(constraints.code.codeGroup, [
       createRow(constraints.code.codeFont, constraints.code.codeFontDetail, codeFontSelect.element),
@@ -349,7 +356,7 @@ export function mountSettings(store, {canvas, theme}) {
 
   const applyAccent = (state) => {
     const accent = ACCENTS.find((entry) => entry.id === state.accentColor) ?? ACCENTS[0];
-    const skin = state.cnySkin === true;
+    const skin = state.skin && state.skin !== "off";
     const key = `${skin}:${accent.id}`;
     if (key === appliedAccent) {
       return;
@@ -374,21 +381,6 @@ export function mountSettings(store, {canvas, theme}) {
       canvas.dataset.glow = "off";
     } else {
       delete canvas.dataset.glow;
-    }
-  };
-
-  let appliedSkin = null;
-
-  const applySkin = (state) => {
-    const on = state.cnySkin === true;
-    if (on === appliedSkin) {
-      return;
-    }
-    appliedSkin = on;
-    if (on) {
-      canvas.dataset.skin = "cny";
-    } else {
-      delete canvas.dataset.skin;
     }
   };
 
@@ -480,7 +472,6 @@ export function mountSettings(store, {canvas, theme}) {
     applyMotion(state);
     applyAccent(state);
     applyGlow(state);
-    applySkin(state);
     applyNavCollapsed(state);
 
     scaleSelect.setValue(state.uiScale ?? 1);
@@ -490,7 +481,7 @@ export function mountSettings(store, {canvas, theme}) {
     syncCodeFamily(state);
     accentSelect.setValue(state.accentColor ?? DEFAULT_ACCENT);
     setSwitchValue(glowSwitch, state.glowEnabled !== false);
-    setSwitchValue(cnySkinSwitch, state.cnySkin === true);
+    skinSelect.setValue(state.skin ?? "off");
     refreshSegmented();
     setSwitchValue(performanceSwitch, state.performanceMode === true);
     setSwitchValue(rememberSizeSwitch, state.rememberSize !== false);

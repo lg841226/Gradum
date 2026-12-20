@@ -10,6 +10,7 @@ import {copy} from "../../ui/copy.js";
 import {beautifyProvider, parseModelName} from "../../ui/modelName.js";
 import {createProviderIcon} from "../../ui/providerIcons.js";
 import {STORAGE_KEYS} from "../../core/storageKeys.js";
+import {createFireworks} from "../skins/fireworks.js";
 import {readStorage, writeStorage} from "../../core/storage.js";
 
 // Icon per built-in mode id; user-authored modes fall back to a generic one.
@@ -173,10 +174,68 @@ export function createModelPicker({onOtherOpen, onOpen, onChange} = {}) {
     listView.hidden = which !== "list";
   };
 
+  let trackFx = null;
+  const stopTrackFx = () => {
+    trackFx?.dispose();
+    trackFx = null;
+  };
+  const startTrackFx = () => {
+    if (trackFx || menu.hidden || thinkView.hidden) {
+      return;
+    }
+    if (document.getElementById("canvas")?.dataset.skin !== "cny") {
+      return;
+    }
+    const fillSpan = () => {
+      const idx = levels.indexOf(thinkLevel);
+      if (idx <= 0) {
+        return 0.03;
+      }
+      const thumbX = 11 + (track.clientWidth - 22) * idx / (levels.length - 1);
+      return Math.max(0.03, (thumbX - 26) / track.clientWidth);
+    };
+    trackFx = createFireworks(track, {
+      className: "skin-fx skin-fx--track",
+      paletteVars: ["--warning", "--accent"],
+      pad: 11,
+      clamp: true,
+      trail: 0.22,
+      maxRockets: () => Math.round(14 * fillSpan()),
+      minGap: 24,
+      hot: true,
+      fill: fillSpan,
+      rocketSize: 1.1,
+      first: 300,
+      launch: [450, 1000],
+      count: [8, 12],
+      speed: [10, 24],
+      target: [0.25, 0.55],
+      gravity: 12,
+      size: [0.5, 1.1],
+      ttl: [0.5, 1.0],
+    });
+  };
+  const trackFxGate = new MutationObserver(() => {
+    if (menu.hidden || thinkView.hidden) {
+      stopTrackFx();
+    } else {
+      startTrackFx();
+    }
+  });
+  trackFxGate.observe(menu, {attributes: true, attributeFilter: ["hidden"]});
+  trackFxGate.observe(thinkView, {attributes: true, attributeFilter: ["hidden"]});
+
   const chooseThink = (level) => {
+    if (level === thinkLevel) {
+      return;
+    }
     thinkLevel = level;
     writeStorage(STORAGE_KEYS.thinkLevel, level);
     paintThink();
+    const idx = levels.indexOf(level);
+    if (idx > 0 && levels.length > 1) {
+      trackFx?.celebrate(idx / (levels.length - 1));
+    }
   };
 
   const levelText = (level) => {

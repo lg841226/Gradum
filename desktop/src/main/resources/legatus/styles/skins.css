@@ -1,0 +1,22 @@
+/* Theme pack effect layers. The fx canvas sits above the workspace island
+   (z-window 20) but below floats and popups, so menus and dialogs are never
+   covered. pointer-events none keeps it purely decorative. */
+.canvas .skin-fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+}
+
+/* Lunar New Year: the slider's drifting sparks are replaced by micro
+   fireworks that burst inside the 18px track band, gold-dominant with a
+   vermilion minority. The canvas lives in .think-track (already relative). */
+.canvas[data-skin="cny"] .assistant .think-spark {
+    display: none;
+}
+
+.canvas .skin-fx--track {
+    z-index: 1;
+}
