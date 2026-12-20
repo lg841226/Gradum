@@ -70,3 +70,5 @@ quality_report_*/
 quality_report_*.zip
 src/main/resources/red_line_keywords.txt
 benchmark/arena/.work/
+
+tools/sky-pen/sky-pen
