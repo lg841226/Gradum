@@ -73,9 +73,11 @@ export function ranItems(data) {
   }
   if (!items.some((item) => item.kind !== "cmd")) {
     const compacted = typeof result.output !== "string";
-    items.push({kind: "out", text: compacted
-      ? "the terminal output was compacted"
-      : "the terminal produced no output"});
+    items.push({
+      kind: "out", text: compacted
+        ? "the terminal output was compacted"
+        : "the terminal produced no output"
+    });
   }
   return items;
 }
@@ -115,18 +117,21 @@ export function createRunPanel(items) {
 
   const block = document.createElement("div");
   block.className = "diff-hunk";
+  const inner = document.createElement("div");
+  inner.className = "diff-hunk-inner";
+  block.append(inner);
   body.append(block);
 
-  commandLines.forEach((item, position) => appendRunRow(block, item, position === 0));
+  commandLines.forEach((item, position) => appendRunRow(inner, item, position === 0));
   if (commandLines.length && rest.length) {
-    block.append(Object.assign(document.createElement("div"), {className: "run-divider"}));
+    inner.append(Object.assign(document.createElement("div"), {className: "run-divider"}));
   }
 
   if (!rest.length) {
     return panel;
   }
   const outputWrap = document.createElement("div");
-  block.append(outputWrap);
+  inner.append(outputWrap);
   if (rest.length <= DIFF_PAGE_ROWS) {
     for (const item of rest) {
       appendRunRow(outputWrap, item, false);

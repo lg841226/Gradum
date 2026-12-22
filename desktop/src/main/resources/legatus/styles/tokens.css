@@ -206,9 +206,9 @@
 .canvas[data-skin="cny"]:not([data-theme="light"]) {
     --bg-popup: #38262a;
     --bg-raised: #2a1a1d;
-    --bg-canvas: #1c1214;
+    --bg-canvas: #241618;
     --shadow-popup: 0 4px 12px rgb(20 6 8 / 55%);
-    --bg-island: color-mix(in srgb, #150d0f 88%, transparent);
+    --bg-island: color-mix(in srgb, #1c1214 88%, transparent);
     --switch-thumb: #f2e8e4;
 
     --border: #3f272b;

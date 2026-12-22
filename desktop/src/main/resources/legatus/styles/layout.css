@@ -98,6 +98,10 @@ html.desktop-shell .menubar {
     padding-left: 76px;
 }
 
+html.desktop-shell.is-fullscreen .menubar {
+    padding-left: 0;
+}
+
 html.desktop-shell body {
     user-select: none;
     -webkit-user-select: none;

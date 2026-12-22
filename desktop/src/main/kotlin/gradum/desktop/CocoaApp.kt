@@ -85,6 +85,36 @@ internal class CocoaApp(private val config: DesktopWindowConfig) {
         FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS),
       )
 
+      ObjCRuntime.addImp(
+        delegateClass,
+        "windowDidEnterFullScreen:",
+        "v@:@",
+        MethodHandles.lookup().findStatic(
+          NativeCallbacks::class.java,
+          "windowDidEnterFullScreen",
+          MethodType.methodType(
+            Void.TYPE,
+            MemorySegment::class.java, MemorySegment::class.java, MemorySegment::class.java,
+          ),
+        ),
+        FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS),
+      )
+
+      ObjCRuntime.addImp(
+        delegateClass,
+        "windowDidExitFullScreen:",
+        "v@:@",
+        MethodHandles.lookup().findStatic(
+          NativeCallbacks::class.java,
+          "windowDidExitFullScreen",
+          MethodType.methodType(
+            Void.TYPE,
+            MemorySegment::class.java, MemorySegment::class.java, MemorySegment::class.java,
+          ),
+        ),
+        FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS),
+      )
+
       ObjCRuntime.finishClass(delegateClass)
       delegate = ObjCRuntime.allocInit(delegateClass)
       ObjCRuntime.void1(application, "setDelegate:", delegate)
@@ -153,6 +183,17 @@ internal class CocoaApp(private val config: DesktopWindowConfig) {
   }
 
   private val trafficLightBaselineY = HashMap<Long, Double>()
+
+  private var lastFullscreen: Boolean? = null
+
+  fun setFullscreenFlag(fullscreen: Boolean) {
+    if (fullscreen == lastFullscreen || webView == MemorySegment.NULL) return
+    lastFullscreen = fullscreen
+    val js = "document.documentElement.classList.toggle(\"is-fullscreen\", $fullscreen)"
+    ObjCRuntime.autorelease {
+      ObjCRuntime.void2(webView, "evaluateJavaScript:completionHandler:", ObjCRuntime.nsString(js), MemorySegment.NULL)
+    }
+  }
 
   fun applyTrafficLightOffset() {
     val offset = config.trafficLightOffsetY
@@ -313,6 +354,22 @@ internal object NativeCallbacks {
     self: MemorySegment, cmd: MemorySegment, notification: MemorySegment
   ) {
     current?.applyTrafficLightOffset()
+  }
+
+  @JvmStatic
+  @Suppress("unused_parameter")
+  fun windowDidEnterFullScreen(
+    self: MemorySegment, cmd: MemorySegment, notification: MemorySegment
+  ) {
+    current?.setFullscreenFlag(true)
+  }
+
+  @JvmStatic
+  @Suppress("unused_parameter")
+  fun windowDidExitFullScreen(
+    self: MemorySegment, cmd: MemorySegment, notification: MemorySegment
+  ) {
+    current?.setFullscreenFlag(false)
   }
 
   @JvmStatic

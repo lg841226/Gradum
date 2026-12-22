@@ -1,28 +1,21 @@
 #!/usr/bin/env bash
-# Agent arena: one pristine seed per task, disposable run copies per player,
-# scripted grading. Every reset is a second-scale restore.
+# Agent arena: one pristine seed per task, ONE disposable run copy, scripted
+# grading. Players run sequentially: grade + archive, then reset overwrites the
+# stage for the next contestant.
 set -euo pipefail
 
 ARENA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TASKS="$ARENA_ROOT/tasks"
-# Hidden so players pointed at the arena root are less likely to wander into
-# it; the answer key itself lives in tasks/, which players must never open.
 RUNS="$ARENA_ROOT/.work"
-DEFAULT_PLAYERS="codex gradum qwencode claudecode opencode"
+RUN_DIR="run"
 
 die() { echo "arena: $*" >&2; exit 1; }
 
-players_for() {
-  local task="$1" list="$TASKS/$task/players.txt"
-  if [ -f "$list" ]; then tr -d '\r' < "$list" | tr '\n' ' '; else echo "$DEFAULT_PLAYERS"; fi
-}
-
 task_dir() { [ -d "$TASKS/$1/seed" ] || die "no such task: $1 (arena list)"; }
 
-# Refuse anything that is not a task/player path under RUNS.
 safe_rm_run() {
   local p="$RUNS/$1/$2"
-  [ -n "$2" ] || die "empty player name"
+  [ -n "$2" ] || die "empty run name"
   case "$p" in "$RUNS"/*/*) rm -rf "$p" ;; *) die "refused: $p" ;; esac
 }
 
@@ -102,86 +95,63 @@ GRADE
 }
 
 cmd_import() {
-  local task="${1:-}" src="${2:-}"; shift 2 2>/dev/null || true
-  [ -n "$task" ] && [ -n "$src" ] || die "usage: arena import <task> <seed-dir> [players...]"
+  local task="${1:-}" src="${2:-}"; [ -n "$task" ] && [ -n "$src" ] || die "usage: arena import <task> <seed-dir>"
   [ -d "$src" ] || die "seed source missing: $src"
   mkdir -p "$TASKS/$task"
   rm -rf "$TASKS/$task/seed"
   cp -R "$src" "$TASKS/$task/seed"
   scrub_caches "$TASKS/$task/seed"
-  if [ $# -gt 0 ]; then printf '%s\n' "$@" > "$TASKS/$task/players.txt"; fi
   echo "imported $src -> tasks/$task/seed"
 }
 
 cmd_reset() {
-  local task="${1:-}"; shift || true
-  [ -n "$task" ] || die "usage: arena reset <task> [player...]"
+  local task="${1:-}"
+  [ -n "$task" ] || die "usage: arena reset <task>"
   task_dir "$task"
   ensure_stamped "$task"
-  local targets=("$@")
-  [ ${#targets[@]} -gt 0 ] || read -r -a targets <<< "$(players_for "$task")"
   mkdir -p "$RUNS/$task"
-  # Objective wall-clock origin for timeboxed tasks (grade.sh reads ../.start).
   date +%s > "$RUNS/$task/.start"
-  for p in "${targets[@]}"; do
-    safe_rm_run "$task" "$p"
-    cp -R "$TASKS/$task/seed" "$RUNS/$task/$p"
-    scrub_caches "$RUNS/$task/$p"
-    write_briefing "$RUNS/$task/$p" "$task"
-    echo "reset $task/$p"
-  done
+  safe_rm_run "$task" "$RUN_DIR"
+  cp -R "$TASKS/$task/seed" "$RUNS/$task/$RUN_DIR"
+  scrub_caches "$RUNS/$task/$RUN_DIR"
+  write_briefing "$RUNS/$task/$RUN_DIR" "$task"
+  echo "reset $task/$RUN_DIR"
 }
 
 cmd_diff() {
-  local task="${1:-}" p="${2:-}"; [ -n "$task" ] && [ -n "$p" ] || die "usage: arena diff <task> <player>"
+  local task="${1:-}"; [ -n "$task" ] || die "usage: arena diff <task>"
   task_dir "$task"
-  diff -ruN "$TASKS/$task/seed" "$RUNS/$task/$p" || true
+  diff -ruN "$TASKS/$task/seed" "$RUNS/$task/$RUN_DIR" || true
 }
 
 cmd_grade() {
-  local task="${1:-}" p="${2:-}"; [ -n "$task" ] && [ -n "$p" ] || die "usage: arena grade <task> <player>"
+  local task="${1:-}"; [ -n "$task" ] || die "usage: arena grade <task>"
   task_dir "$task"
   ensure_stamped "$task"
   [ -f "$TASKS/$task/grade.sh" ] || die "grade.sh missing for $task"
-  [ -d "$RUNS/$task/$p" ] || die "no run dir for $task/$p (arena reset first)"
-  (cd "$RUNS/$task/$p" && bash "$TASKS/$task/grade.sh")
+  [ -d "$RUNS/$task/$RUN_DIR" ] || die "no run dir (arena reset $task)"
+  (cd "$RUNS/$task/$RUN_DIR" && bash "$TASKS/$task/grade.sh")
 }
 
 cmd_score() {
   local task="${1:-}"; [ -n "$task" ] || die "usage: arena score <task>"
   task_dir "$task"
-  for p in $(players_for "$task"); do
-    [ -d "$RUNS/$task/$p" ] || { echo "== $p  (no run)"; continue; }
-    local_out="$(cmd_grade "$task" "$p" 2>&1 || true)"
-    pass=$(printf '%s\n' "$local_out" | grep -c '^PASS' || true)
-    fail=$(printf '%s\n' "$local_out" | grep -c '^FAIL' || true)
-    echo "== $p  ${pass}/$((pass + fail))"
-    printf '%s\n' "$local_out" | sed 's/^/   /'
-  done
-}
-
-env_for() {
-  case "$1" in
-    claudecode)
-      echo "export ANTHROPIC_BASE_URL=http://localhost:11434 ANTHROPIC_AUTH_TOKEN=ollama"
-      echo "export ANTHROPIC_MODEL=qwen3.5-9b-ctx32k ANTHROPIC_SMALL_FAST_MODEL=qwen3.5-9b-ctx32k"
-      echo "export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1" ;;
-    *) echo "# no env wrapper known for $1 — set yours in the shell before launching" ;;
-  esac
+  [ -d "$RUNS/$task/$RUN_DIR" ] || die "no run dir (arena reset $task)"
+  local_out="$(cmd_grade "$task" 2>&1 || true)"
+  pass=$(printf '%s\n' "$local_out" | grep -c '^PASS' || true)
+  fail=$(printf '%s\n' "$local_out" | grep -c '^FAIL' || true)
+  echo "== $task  ${pass}/$((pass + fail))"
+  printf '%s\n' "$local_out" | sed 's/^/   /'
 }
 
 cmd_go() {
-  local task="${1:-}" p="${2:-}"; [ -n "$task" ] && [ -n "$p" ] || die "usage: arena go <task> <player>"
-  [ -d "$RUNS/$task/$p" ] || die "no run dir (arena reset $task $p)"
-  echo "cd \"$RUNS/$task/$p\""
-  env_for "$p"
+  local task="${1:-}"; [ -n "$task" ] || die "usage: arena go <task>"
+  [ -d "$RUNS/$task/$RUN_DIR" ] || die "no run dir (arena reset $task)"
+  echo "cd \"$RUNS/$task/$RUN_DIR\""
   echo "# paste prompt from: $TASKS/$task/prompt.md"
 }
 
 cmd_verify() {
-  # Self-check contract for generated tasks: the seed must fail its own grade
-  # (the task is not pre-solved) and solution/ must pass it (anchors are
-  # achievable). Both runs happen in throwaway copies.
   local task="${1:-}"; [ -n "$task" ] || die "usage: arena verify <task>"
   task_dir "$task"
   [ -d "$TASKS/$task/solution" ] || die "solution/ missing: generated tasks must ship a reference solution"
@@ -230,20 +200,37 @@ cmd_clean() {
   case "$RUNS/$task" in "$RUNS"/*) [ -n "$task" ] || die "refused: empty task"; rm -rf "$RUNS/$task"; echo "cleaned runs/$task" ;; *) die "refused: $RUNS/$task" ;; esac
 }
 
+cmd_recover() {
+  local tasks="${*:-$(ls "$TASKS" 2>/dev/null || true)}"
+  [ -n "$tasks" ] || die "no tasks found"
+  for t in $tasks; do
+    if git -C "$ARENA_ROOT" ls-files --error-unmatch "tasks/$t" >/dev/null 2>&1; then
+      git -C "$ARENA_ROOT" checkout -- "tasks/$t"
+      echo "restored tasks/$t from git"
+    else
+      echo "note: tasks/$t untracked in git; keeping working tree as-is"
+    fi
+    cmd_clean "$t"
+    cmd_reset "$t" || echo "WARN: reset failed for $t (unstamped? run verify/accept)"
+  done
+  echo "recover done"
+}
+
 usage() {
   cat <<EOF
 usage: arena <command>
   list                                  show tasks
   new <task>                            scaffold a task
-  import <task> <seed-dir> [players..]  replace seed from an existing dir
-  reset <task> [player...]              wipe run copies, re-clone from seed
-  go <task> <player>                    print cd + env + prompt path
-  diff <task> <player>                  seed vs run, unified
-  grade <task> <player>                 run grade.sh inside the copy
-  score <task>                          grade every existing run copy
+  import <task> <seed-dir>              replace seed from an existing dir
+  reset <task>                          wipe the run copy, re-clone from seed, reset clock
+  go <task>                             print cd + prompt path for the current contestant
+  diff <task>                           seed vs run, unified
+  grade <task>                          run grade.sh inside the copy
+  score <task>                          grade the run copy
   verify <task>                         seed must fail + solution must pass, then stamp
   accept <task>                         stamp a legacy task without solution
   clean <task>                          delete runs/<task> entirely
+  recover [task...]                     git-restore task tree, rebuild run copy
 EOF
 }
 
@@ -260,5 +247,6 @@ case "$cmd" in
   verify) cmd_verify "$@" ;;
   accept) cmd_accept "$@" ;;
   clean) cmd_clean "$@" ;;
+  recover) cmd_recover "$@" ;;
   *) usage ;;
 esac

@@ -197,12 +197,16 @@ function collectHunkRows(hunk, hunkId) {
 // page boundary cuts through the hunk list.
 function appendHunkRows(body, rows) {
   let current = null;
+  let inner = null;
   for (let k = 0; k < rows.length; k++) {
     const row = rows[k];
     if (!current || current.dataset.hunk !== String(row.hunkId)) {
       current = document.createElement("div");
       current.className = "diff-hunk";
       current.dataset.hunk = String(row.hunkId);
+      inner = document.createElement("div");
+      inner.className = "diff-hunk-inner";
+      current.append(inner);
       body.append(current);
     }
     if (!row.text && row.type !== "ctx") {
@@ -215,12 +219,12 @@ function appendHunkRows(body, rows) {
         const band = document.createElement("div");
         band.className = "diff-line diff-blank-run";
         band.style.setProperty("--blank-rows", String(run));
-        current.append(band);
+        inner.append(band);
         k += run - 1;
         continue;
       }
     }
-    appendDiffRow(current, row);
+    appendDiffRow(inner, row);
   }
 }
 

@@ -10,6 +10,12 @@
     z-index: 25;
 }
 
+/* Lunar New Year dark: the island lifted a shade, so the user bubble goes
+   the other way — deep ink red keeps it readable against the plate. */
+.canvas[data-skin="cny"]:not([data-theme="light"]) .assistant .bubble-user {
+    background: color-mix(in srgb, #140b0d 55%, transparent);
+}
+
 /* Lunar New Year: the slider's drifting sparks are replaced by micro
    fireworks that burst inside the 18px track band, gold-dominant with a
    vermilion minority. The canvas lives in .think-track (already relative). */

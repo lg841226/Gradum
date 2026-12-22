@@ -10,68 +10,68 @@
 
 import Cocoa
 
-let cmdPath = "/tmp/sky-pen.cmd"
-let infoPath = "/tmp/sky-pen.info"
-let pidPath = "/tmp/sky-pen.pid"
-let logPath = "/tmp/sky-pen.log"
-let maxItems = 200
+let commandFilePath = "/tmp/sky-pen.cmd"
+let screenInfoFilePath = "/tmp/sky-pen.info"
+let processIdFilePath = "/tmp/sky-pen.pid"
+let logFilePath = "/tmp/sky-pen.log"
+let maximumItemCount = 200
 
-func logError(_ message: String) {
+func recordError(_ message: String) {
   let line = "[\(Date())] \(message)\n"
-  if let h = FileHandle(forWritingAtPath: logPath) {
-    h.seekToEndOfFile()
-    h.write(line.data(using: .utf8)!)
-    h.closeFile()
+  if let handle = FileHandle(forWritingAtPath: logFilePath) {
+    handle.seekToEndOfFile()
+    handle.write(line.data(using: .utf8)!)
+    handle.closeFile()
   } else {
-    try? line.write(toFile: logPath, atomically: true, encoding: .utf8)
+    try? line.write(toFile: logFilePath, atomically: true, encoding: .utf8)
   }
 }
 
-func jsonEscape(_ s: String) -> String {
-  var out = ""
-  for ch in s.unicodeScalars {
-    switch ch {
-    case "\\": out += "\\\\"
-    case "\"": out += "\\\""
-    case "\n": out += "\\n"
-    case "\r": out += "\\r"
-    case "\t": out += "\\t"
+func escapeJsonString(_ string: String) -> String {
+  var output = ""
+  for scalar in string.unicodeScalars {
+    switch scalar {
+    case "\\": output += "\\\\"
+    case "\"": output += "\\\""
+    case "\n": output += "\\n"
+    case "\r": output += "\\r"
+    case "\t": output += "\\t"
     default:
-      if ch.value < 0x20 { out += String(format: "\\u%04x", ch.value) }
-      else { out.unicodeScalars.append(ch) }
+      if scalar.value < 0x20 { output += String(format: "\\u%04x", scalar.value) }
+      else { output.unicodeScalars.append(scalar) }
     }
   }
-  return out
+  return output
 }
 
-func isNumeric(_ s: String) -> Bool { Double(s) != nil }
+func isNumericString(_ string: String) -> Bool { Double(string) != nil }
 
-func isHexColor(_ s: String) -> Bool {
-  guard s.hasPrefix("#"), s.count == 7 else { return false }
-  return s.dropFirst().allSatisfy { $0.isHexDigit }
+func isHexadecimalColor(_ string: String) -> Bool {
+  guard string.hasPrefix("#"), string.count == 7 else { return false }
+  return string.dropFirst().allSatisfy { $0.isHexDigit }
 }
 
-func enqueue(_ line: String) {
-  if let h = FileHandle(forWritingAtPath: cmdPath) {
-    h.seekToEndOfFile()
-    h.write(line.data(using: .utf8)!)
-    h.closeFile()
+func appendCommand(_ line: String) {
+  if let handle = FileHandle(forWritingAtPath: commandFilePath) {
+    handle.seekToEndOfFile()
+    handle.write(line.data(using: .utf8)!)
+    handle.closeFile()
   } else {
-    try? line.write(toFile: cmdPath, atomically: true, encoding: .utf8)
+    try? line.write(toFile: commandFilePath, atomically: true, encoding: .utf8)
   }
 }
 
-func daemonPid() -> Int32? {
-  guard let raw = try? String(contentsOfFile: pidPath, encoding: .utf8) else { return nil }
+func readDaemonProcessId() -> Int32? {
+  guard let raw = try? String(contentsOfFile: processIdFilePath, encoding: .utf8) else { return nil }
   return Int32(raw.trimmingCharacters(in: .whitespacesAndNewlines))
 }
 
-func daemonAlive() -> Bool {
-  guard let pid = daemonPid() else { return false }
-  return kill(pid, 0) == 0
+func isDaemonRunning() -> Bool {
+  guard let processId = readDaemonProcessId() else { return false }
+  return kill(processId, 0) == 0
 }
 
-func fail(_ message: String) -> Never {
+func abortWithError(_ message: String) -> Never {
   FileHandle.standardError.write("sky-pen: \(message)\n".data(using: .utf8)!)
   exit(1)
 }
@@ -80,25 +80,25 @@ func fail(_ message: String) -> Never {
 // binary in fonts/. Registered per-process at daemon start; nothing is
 // installed system-wide.
 func registerBundledFonts() {
-  let exe = Bundle.main.executablePath ?? CommandLine.arguments[0]
-  let fontsDir = (exe as NSString).deletingLastPathComponent + "/fonts"
-  guard let files = try? FileManager.default.contentsOfDirectory(atPath: fontsDir) else { return }
+  let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
+  let fontsDirectory = (executable as NSString).deletingLastPathComponent + "/fonts"
+  guard let files = try? FileManager.default.contentsOfDirectory(atPath: fontsDirectory) else { return }
   for file in files where file.hasSuffix(".ttf") || file.hasSuffix(".otf") {
-    let url = URL(fileURLWithPath: fontsDir + "/" + file)
+    let url = URL(fileURLWithPath: fontsDirectory + "/" + file)
     if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) {
-      logError("font register failed: \(file)")
+      recordError("font register failed: \(file)")
     }
   }
 }
 
-func wenKaiMono(size: CGFloat) -> NSFont? {
+func loadWenKaiMonoFont(size: CGFloat) -> NSFont? {
   for name in ["LXGW WenKai Mono", "LXGWWenKaiMono-Regular"] {
     if let font = NSFont(name: name, size: size) { return font }
   }
   return nil
 }
 
-func usage() -> Never {
+func printUsage() -> Never {
   let text = """
   usage:
     sky-pen info
@@ -113,120 +113,124 @@ func usage() -> Never {
   exit(1)
 }
 
-let argv = CommandLine.arguments
-guard argv.count >= 2 else { usage() }
-let verb = argv[1]
+let arguments = CommandLine.arguments
+guard arguments.count >= 2 else { printUsage() }
+let commandVerb = arguments[1]
 
-if verb != "serve" {
-  if verb == "info" {
-    let raw = (try? String(contentsOfFile: infoPath, encoding: .utf8)) ?? "SCREEN unknown 0 0"
+if commandVerb != "serve" {
+  if commandVerb == "info" {
+    let raw = (try? String(contentsOfFile: screenInfoFilePath, encoding: .utf8)) ?? "SCREEN unknown 0 0"
     print(raw.trimmingCharacters(in: .whitespacesAndNewlines))
     exit(0)
   }
-  if !daemonAlive() {
-    let exe = argv[0]
-    let sh = Process()
-    sh.executableURL = URL(fileURLWithPath: "/bin/sh")
-    sh.arguments = ["-c", "nohup '\(exe)' serve >/dev/null 2>&1 &"]
-    try? sh.run()
-    for _ in 0..<50 where !daemonAlive() { usleep(100_000) }
-    if !daemonAlive() { fail("daemon did not start (check \(logPath))") }
+  if !isDaemonRunning() {
+    let executable = arguments[0]
+    let shellProcess = Process()
+    shellProcess.executableURL = URL(fileURLWithPath: "/bin/sh")
+    shellProcess.arguments = ["-c", "nohup '\(executable)' serve >/dev/null 2>&1 &"]
+    try? shellProcess.run()
+    for _ in 0..<50 where !isDaemonRunning() { usleep(100_000) }
+    if !isDaemonRunning() { abortWithError("daemon did not start (check \(logFilePath))") }
   }
 
-  func needNumbers(_ indexes: [Int]) {
-    for i in indexes where i < argv.count && !isNumeric(argv[i]) {
-      fail("argument \(i) must be a number, got '\(argv[i])'")
+  func requireNumericArguments(_ indexes: [Int]) {
+    for i in indexes where i < arguments.count && !isNumericString(arguments[i]) {
+      abortWithError("argument \(i) must be a number, got '\(arguments[i])'")
     }
   }
-  func needColor(_ index: Int) {
-    guard argv.count > index else { return }
-    guard isHexColor(argv[index]) else { fail("color must be #RRGGBB, got '\(argv[index])'") }
+  func requireColorArgument(_ index: Int) {
+    guard arguments.count > index else { return }
+    guard isHexadecimalColor(arguments[index]) else { abortWithError("color must be #RRGGBB, got '\(arguments[index])'") }
   }
 
-  switch verb {
+  switch commandVerb {
   case "label":
-    guard argv.count >= 5 else { usage() }
-    needNumbers([2, 3, 5])
-    needColor(6)
-    guard argv[4].count <= 200 else { fail("text too long (max 200 chars)") }
-    if argv.count > 5 {
-      guard let s = Double(argv[5]), (8...64).contains(s) else { fail("size must be 8...64") }
+    guard arguments.count >= 5 else { printUsage() }
+    requireNumericArguments([2, 3, 5])
+    requireColorArgument(6)
+    guard arguments[4].count <= 200 else { abortWithError("text too long (max 200 chars)") }
+    if arguments.count > 5 {
+      guard let fontSize = Double(arguments[5]), (8...64).contains(fontSize) else { 
+          abortWithError("size must be 8...64")
+      }
     }
-    let size = argv.count > 5 ? argv[5] : "26"
-    let col = argv.count > 6 ? argv[6] : "#E03131"
-    enqueue("{\"op\":\"label\",\"x\":\(argv[2]),\"y\":\(argv[3]),\"text\":\"\(jsonEscape(argv[4]))\",\"size\":\(size),\"color\":\"\(col)\"}\n")
+    let fontSize = arguments.count > 5 ? arguments[5] : "26"
+    let colorHex = arguments.count > 6 ? arguments[6] : "#E03131"
+    appendCommand("{\"op\":\"label\",\"x\":\(arguments[2]),\"y\":\(arguments[3]),\"text\":\"\(escapeJsonString(arguments[4]))\",\"size\":\(fontSize),\"color\":\"\(colorHex)\"}\n")
   case "line", "arrow":
-    guard argv.count >= 6 else { usage() }
-    needNumbers([2, 3, 4, 5, 6])
-    needColor(7)
-    if argv.count > 6 {
-      guard let w = Double(argv[6]), (1...12).contains(w) else { fail("width must be 1...12") }
+    guard arguments.count >= 6 else { printUsage() }
+    requireNumericArguments([2, 3, 4, 5, 6])
+    requireColorArgument(7)
+    if arguments.count > 6 {
+      guard let strokeWidth = Double(arguments[6]), (1...12).contains(strokeWidth) else { 
+          abortWithError("width must be 1...12") 
+      }
     }
-    let width = argv.count > 6 ? argv[6] : "4"
-    let col = argv.count > 7 ? argv[7] : "#E03131"
-    var dash = ""
-    if argv.count > 8 {
-      guard argv[8] == "dash" else { fail("last argument must be 'dash'") }
-      dash = ",\"dash\":true"
+    let strokeWidth = arguments.count > 6 ? arguments[6] : "4"
+    let colorHex = arguments.count > 7 ? arguments[7] : "#E03131"
+    var dashSuffix = ""
+    if arguments.count > 8 {
+      guard arguments[8] == "dash" else { abortWithError("last argument must be 'dash'") }
+      dashSuffix = ",\"dash\":true"
     }
-    enqueue("{\"op\":\"\(verb)\",\"x1\":\(argv[2]),\"y1\":\(argv[3]),\"x2\":\(argv[4]),\"y2\":\(argv[5]),\"width\":\(width),\"color\":\"\(col)\"\(dash)}\n")
+    appendCommand("{\"op\":\"\(commandVerb)\",\"x1\":\(arguments[2]),\"y1\":\(arguments[3]),\"x2\":\(arguments[4]),\"y2\":\(arguments[5]),\"width\":\(strokeWidth),\"color\":\"\(colorHex)\"\(dashSuffix)}\n")
   case "clear", "quit", "hide", "show", "toggle":
-    enqueue("{\"op\":\"\(verb)\"}\n")
+    appendCommand("{\"op\":\"\(commandVerb)\"}\n")
   default:
-    usage()
+    printUsage()
   }
   exit(0)
 }
 
 // Refuse to double-spawn: two overlays would render every mark twice.
-if let pid = daemonPid(), pid != ProcessInfo.processInfo.processIdentifier, kill(pid, 0) == 0 {
+if let processId = readDaemonProcessId(), processId != ProcessInfo.processInfo.processIdentifier, kill(processId, 0) == 0 {
   exit(0)
 }
 
 registerBundledFonts()
 
 func parseColor(_ hex: String, alpha: CGFloat = 1) -> NSColor {
-  var s = hex
-  if s.hasPrefix("#") { s.removeFirst() }
-  var v: UInt64 = 0
-  Scanner(string: s).scanHexInt64(&v)
-  let r = CGFloat((v >> 16) & 0xff) / 255
-  let g = CGFloat((v >> 8) & 0xff) / 255
-  let b = CGFloat(v & 0xff) / 255
-  return NSColor(red: r, green: g, blue: b, alpha: alpha)
+  var hexString = hex
+  if hexString.hasPrefix("#") { hexString.removeFirst() }
+  var value: UInt64 = 0
+  Scanner(string: hexString).scanHexInt64(&value)
+  let redComponent = CGFloat((value >> 16) & 0xff) / 255
+  let greenComponent = CGFloat((value >> 8) & 0xff) / 255
+  let blueComponent = CGFloat(value & 0xff) / 255
+  return NSColor(red: redComponent, green: greenComponent, blue: blueComponent, alpha: alpha)
 }
 
-func num(_ j: [String: Any], _ key: String, _ fallback: CGFloat = 0) -> CGFloat {
-  if let d = j[key] as? Double { return CGFloat(d) }
-  if let i = j[key] as? Int { return CGFloat(i) }
+func numericValue(_ dictionary: [String: Any], _ key: String, _ fallback: CGFloat = 0) -> CGFloat {
+  if let doubleValue = dictionary[key] as? Double { return CGFloat(doubleValue) }
+  if let intValue = dictionary[key] as? Int { return CGFloat(intValue) }
   return fallback
 }
 
 final class PenView: NSView {
-  private var boxes: [NSView] = []
-  private var shapes: [CALayer] = []
+  private var textBoxes: [NSView] = []
+  private var shapeLayers: [CALayer] = []
 
   override var isFlipped: Bool { true }  // top-left origin, like screen coords
 
-  private func clampOrigin(_ p: CGPoint, _ size: CGSize) -> CGPoint {
-    let x = min(max(4, p.x), max(4, bounds.width - size.width - 4))
-    let y = min(max(4, p.y), max(4, bounds.height - size.height - 4))
+  private func clampedOrigin(_ point: CGPoint, _ size: CGSize) -> CGPoint {
+    let x = min(max(4, point.x), max(4, bounds.width - size.width - 4))
+    let y = min(max(4, point.y), max(4, bounds.height - size.height - 4))
     return CGPoint(x: x, y: y)
   }
 
-  private func labelFont(_ size: CGFloat) -> NSFont {
-    wenKaiMono(size: size) ?? .systemFont(ofSize: size, weight: .bold)
+  private func labelFont(forSize size: CGFloat) -> NSFont {
+    loadWenKaiMonoFont(size: size) ?? .systemFont(ofSize: size, weight: .bold)
   }
 
-  private func textField(_ text: String, size: CGFloat, color: NSColor) -> NSTextField {
+  private func makeTextField(_ text: String, size: CGFloat, color: NSColor) -> NSTextField {
     let label = NSTextField(labelWithString: text)
-    label.font = labelFont(size)
+    label.font = labelFont(forSize: size)
     label.textColor = color
     label.sizeToFit()
 
-    let maxW = bounds.width - 16
-    if label.frame.width > maxW, label.frame.width > 0 {
-      label.font = labelFont(max(8, floor(size * maxW / label.frame.width)))
+    let maxWidth = bounds.width - 16
+    if label.frame.width > maxWidth, label.frame.width > 0 {
+      label.font = labelFont(forSize: max(8, floor(size * maxWidth / label.frame.width)))
       label.sizeToFit()
     }
 
@@ -238,145 +242,141 @@ final class PenView: NSView {
     return label
   }
 
-  private func register(_ box: NSView, at p: CGPoint, center: Bool) {
-    var origin = p
-    if center {
-      origin = CGPoint(x: p.x - box.frame.width / 2, y: p.y - box.frame.height / 2)
+  private func addBox(_ box: NSView, at point: CGPoint, centered: Bool) {
+    var origin = point
+    if centered {
+      origin = CGPoint(x: point.x - box.frame.width / 2, y: point.y - box.frame.height / 2)
     }
-    box.setFrameOrigin(clampOrigin(origin, box.frame.size))
+    box.setFrameOrigin(clampedOrigin(origin, box.frame.size))
     addSubview(box)
-    boxes.append(box)
-    trim()
+    textBoxes.append(box)
+    trimOverflow()
   }
 
-  private func trim() {
-    while boxes.count > maxItems { boxes.removeFirst().removeFromSuperview() }
-    while shapes.count > maxItems * 2 { shapes.removeFirst().removeFromSuperlayer() }
+  private func trimOverflow() {
+    while textBoxes.count > maximumItemCount { textBoxes.removeFirst().removeFromSuperview() }
+    while shapeLayers.count > maximumItemCount * 2 { shapeLayers.removeFirst().removeFromSuperlayer() }
   }
 
-  func addLine(_ j: [String: Any], head: Bool) {
-    let width = min(max(num(j, "width", 4), 1), 12)
-    let p1 = CGPoint(x: num(j, "x1"), y: num(j, "y1"))
-    let p2 = CGPoint(x: num(j, "x2"), y: num(j, "y2"))
+  func addLine(_ dictionary: [String: Any], hasArrowHead: Bool) {
+    let lineWidth = min(max(numericValue(dictionary, "width", 4), 1), 12)
+    let startPoint = CGPoint(x: numericValue(dictionary, "x1"), y: numericValue(dictionary, "y1"))
+    let endPoint = CGPoint(x: numericValue(dictionary, "x2"), y: numericValue(dictionary, "y2"))
     let path = CGMutablePath()
-    path.move(to: p1)
-    path.addLine(to: p2)
-    if head {
+    path.move(to: startPoint)
+    path.addLine(to: endPoint)
+    if hasArrowHead {
       // Barbs: from the tip, swept 2.6 rad (~149°) off the shaft direction
       // on both sides — the classic open arrow head.
-      let a = atan2(p2.y - p1.y, p2.x - p1.x)
-      let barb = max(10, width * 3.5)
-      for da in [2.6, -2.6] {
-        path.move(to: p2)
-        path.addLine(to: CGPoint(x: p2.x + barb * cos(a + da),
-                                 y: p2.y + barb * sin(a + da)))
+      let angle = atan2(endPoint.y - startPoint.y, endPoint.x - startPoint.x)
+      let barbLength = max(10, lineWidth * 3.5)
+      for angleDelta in [2.6, -2.6] {
+        path.move(to: endPoint)
+        path.addLine(to: CGPoint(x: endPoint.x + barbLength * cos(angle + angleDelta),
+                                 y: endPoint.y + barbLength * sin(angle + angleDelta)))
       }
     }
-    let line = CAShapeLayer()
-    line.path = path
-    line.strokeColor = parseColor((j["color"] as? String) ?? "#E03131").cgColor
-    line.lineWidth = width
-    line.lineCap = .round
-    line.lineJoin = .round
-    if (j["dash"] as? Bool) == true {
-      line.lineDashPattern = [7, 6]
+    let shapeLayer = CAShapeLayer()
+    shapeLayer.path = path
+    shapeLayer.strokeColor = parseColor((dictionary["color"] as? String) ?? "#E03131").cgColor
+    shapeLayer.lineWidth = lineWidth
+    shapeLayer.lineCap = .round
+    shapeLayer.lineJoin = .round
+    if (dictionary["dash"] as? Bool) == true {
+      shapeLayer.lineDashPattern = [7, 6]
     }
-    layer?.addSublayer(line)
-    shapes.append(line)
-    trim()
+    layer?.addSublayer(shapeLayer)
+    shapeLayers.append(shapeLayer)
+    trimOverflow()
   }
 
-  func addText(_ j: [String: Any]) {
-    let size = min(max(num(j, "size", 26), 8), 64)
-    let text = String(((j["text"] as? String) ?? "").prefix(200))
-    let label = textField(text, size: size,
-                          color: parseColor((j["color"] as? String) ?? "#E03131"))
-    register(label, at: CGPoint(x: num(j, "x"), y: num(j, "y")), center: false)
+  func addText(_ dictionary: [String: Any]) {
+    let fontSize = min(max(numericValue(dictionary, "size", 26), 8), 64)
+    let text = String(((dictionary["text"] as? String) ?? "").prefix(200))
+    let label = makeTextField(text, size: fontSize,
+                              color: parseColor((dictionary["color"] as? String) ?? "#E03131"))
+    addBox(label, at: CGPoint(x: numericValue(dictionary, "x"), y: numericValue(dictionary, "y")), centered: false)
   }
 
-  func clearAll() {
-    boxes.forEach { $0.removeFromSuperview() }
-    shapes.forEach { $0.removeFromSuperlayer() }
-    boxes = []
-    shapes = []
+  func removeAllItems() {
+    textBoxes.forEach { $0.removeFromSuperview() }
+    shapeLayers.forEach { $0.removeFromSuperlayer() }
+    textBoxes = []
+    shapeLayers = []
   }
 }
 
-// AppKit delegate: created once and used exclusively on the main thread,
-// hence @unchecked Sendable (required to capture it in the Timer closure).
 final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
-  var window: NSWindow!
-  var view: PenView!
-  var timer: Timer?
+  var overlayWindow: NSWindow!
+  var penView: PenView!
+  var commandTimer: Timer?
 
-  func applicationDidFinishLaunching(_ note: Notification) {
-    guard let screen = NSScreen.main else { exit(1) }
-    let frame = screen.frame
-    try? "".write(toFile: cmdPath, atomically: true, encoding: .utf8)
-    try? "SCREEN \(Int(frame.width)) \(Int(frame.height))"
-      .write(toFile: infoPath, atomically: true, encoding: .utf8)
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    guard let mainScreen = NSScreen.main else { exit(1) }
+    let screenFrame = mainScreen.frame
+    try? "".write(toFile: commandFilePath, atomically: true, encoding: .utf8)
+    try? "SCREEN \(Int(screenFrame.width)) \(Int(screenFrame.height))"
+      .write(toFile: screenInfoFilePath, atomically: true, encoding: .utf8)
     try? String(ProcessInfo.processInfo.processIdentifier)
-      .write(toFile: pidPath, atomically: true, encoding: .utf8)
+      .write(toFile: processIdFilePath, atomically: true, encoding: .utf8)
 
-    window = NSWindow(contentRect: frame, styleMask: .borderless,
-                      backing: .buffered, defer: false)
-    window.level = .screenSaver
-    window.backgroundColor = .clear
-    window.isOpaque = false
-    window.ignoresMouseEvents = true
-    window.hasShadow = false
-    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-    view = PenView(frame: NSRect(origin: .zero, size: frame.size))
-    view.wantsLayer = true
-    window.contentView = view
-    window.orderFrontRegardless()
+    overlayWindow = NSWindow(contentRect: screenFrame, styleMask: .borderless,
+                             backing: .buffered, defer: false)
+    overlayWindow.level = .screenSaver
+    overlayWindow.backgroundColor = .clear
+    overlayWindow.isOpaque = false
+    overlayWindow.ignoresMouseEvents = true
+    overlayWindow.hasShadow = false
+    overlayWindow.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    penView = PenView(frame: NSRect(origin: .zero, size: screenFrame.size))
+    penView.wantsLayer = true
+    overlayWindow.contentView = penView
+    overlayWindow.orderFrontRegardless()
 
-    timer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
+    commandTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
-        self?.consume()
+        self?.processCommands()
       }
     }
   }
 
-  @MainActor func consume() {
-    // Read and truncate through one handle so commands appended mid-cycle are
-    // lost only if they land within microseconds of the truncate.
-    guard let h = FileHandle(forUpdatingAtPath: cmdPath) else { return }
-    let data = h.readDataToEndOfFile()
-    h.truncateFile(atOffset: 0)
-    h.closeFile()
+  @MainActor func processCommands() {
+    guard let handle = FileHandle(forUpdatingAtPath: commandFilePath) else { return }
+    let data = handle.readDataToEndOfFile()
+    handle.truncateFile(atOffset: 0)
+    handle.closeFile()
     guard !data.isEmpty else { return }
     let text = String(data: data, encoding: .utf8) ?? ""
     for line in text.split(separator: "\n") {
-      guard let d = line.data(using: .utf8),
-            let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-            let op = j["op"] as? String
+      guard let lineData = line.data(using: .utf8),
+            let jsonObject = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
+            let operation = jsonObject["op"] as? String
       else {
-        logError("bad line: \(line)")
+        recordError("bad line: \(line)")
         continue
       }
-      switch op {
-      case "label": view.addText(j)
-      case "line": view.addLine(j, head: false)
-      case "arrow": view.addLine(j, head: true)
-      case "clear": view.clearAll()
-      case "hide": window.orderOut(nil)
-      case "show": window.orderFrontRegardless()
+      switch operation {
+      case "label": penView.addText(jsonObject)
+      case "line": penView.addLine(jsonObject, hasArrowHead: false)
+      case "arrow": penView.addLine(jsonObject, hasArrowHead: true)
+      case "clear": penView.removeAllItems()
+      case "hide": overlayWindow.orderOut(nil)
+      case "show": overlayWindow.orderFrontRegardless()
       case "toggle":
-        if window.isVisible {
-          window.orderOut(nil)
+        if overlayWindow.isVisible {
+          overlayWindow.orderOut(nil)
         } else {
-          window.orderFrontRegardless()
+          overlayWindow.orderFrontRegardless()
         }
       case "quit": NSApp.terminate(nil)
-      default: logError("unknown op: \(op)")
+      default: recordError("unknown op: \(operation)")
       }
     }
   }
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+let application = NSApplication.shared
+let appDelegate = AppDelegate()
+application.delegate = appDelegate
+application.setActivationPolicy(.accessory)
+application.run()
